@@ -33,15 +33,16 @@ Tågsökningsapp med MiniPris-deals inbyggd via iframe på [elitrobban.se/minipr
 - **Platser räknas ned** – efter betalning minskar antalet platser kvar i realtid
 
 ### Vilken tågtyp går egentligen?
-Trafikverkets öppna API anger **aldrig** fordonstyp — bara tågnummer, tider, destination och (ibland) operatör. `resolveModel` avgör därför i fem lager:
+Trafikverkets öppna API anger **aldrig** fordonstyp — bara tågnummer, tider, destination och (ibland) operatör. `resolveModel` avgör därför i sex lager:
 
 1. **Bekräftat tågnummer** – t.ex. 442 och 452 Göteborg C → Stockholm C körs med SJ 3000, övriga direkttåg med X2000
 2. **Bekräftad avgång** – från/till/avgångstid, för tåg där numret inte är känt
 3. **Produktnamn** – `ProductInformation` skiljer "SJ Snabbtåg" från "SJ Regional"
 4. **Destination** – SJ mot Sundsvall/Östersund/Oslo/Umeå = SJ 3000
-5. **Tågnummerserie** – när operatörsfältet saknas helt: 1xxx och 20xxx Öresundståg, 3xxx och 13xxx Västtrafik, 6xxxx SJ Regional, 4xx SJ snabbtåg
+5. **Operatörstabellen** – operatören (`TrainOwner`) till tågtyp, inventerad 2026-09-27 över 38 stationer ett helt dygn
+6. **Tågnummerserie** – när operatörsfältet saknas helt: 1xxx och 20xxx Öresundståg, 3xxx och 13xxx Västtrafik, 6xxxx SJ Regional, 4xx SJ snabbtåg
 
-Lager 1–2 och 5 är kurerad kunskap avläst ur verklig data, **inte officiella regler** — de behöver ses över vid tidtabellsskifte.
+Lager 1–2 och 6 är kurerad kunskap avläst ur verklig data, **inte officiella regler** — de behöver ses över vid tidtabellsskifte.
 
 ### Trafikverkets API-omläggning 2026-09-02
 
