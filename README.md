@@ -130,7 +130,7 @@ Krediten visas i appen: som hovertext på avgångskortets miniatyr och som rad u
 | Avgångsdata | Trafikverket Open Data API — `TrainAnnouncement` i namespace `rail.trafficinfo`, schemaversion 2.0 |
 | AI-chatbot | Groq API (`openai/gpt-oss-120b`, `reasoning_effort: low`), avgångskontextuell, max 8 meddelanden historik |
 | AI-förslag | Groq API (`openai/gpt-oss-120b`, `reasoning_effort: low`), cache 2 h per (from+kategori) |
-| Deploy | Render (Docker, free tier), autodeploy från `master` |
+| Deploy | Render (Docker, free tier), autodeploy från `main` |
 | Frontend | Inbyggd via `<iframe>` i WordPress/Gutenberg |
 
 > **Java 27 sedan 2026-09-22** (GA 15 september). Provat på riktigt innan det byttes: ren ombyggnad på JDK 27+35, klassfilsversion **71** och gröna tester — varken Mockito eller Byte Buddy behövde röras.

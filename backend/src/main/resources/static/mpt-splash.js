@@ -207,7 +207,7 @@
         '<div class="mpt-sp-rows">' + rows + '</div>' +
         '<div class="mpt-sp-bar"><div class="mpt-sp-fill"></div></div>' +
         '<div class="mpt-sp-pct">0% ombord</div>' +
-        '<div class="mpt-sp-render">' + renderLogo('mptRd') + '<span>Autodeploy via <b>Render</b></span><i class="mpt-sp-deploy">GitHub → master</i></div>' +
+        '<div class="mpt-sp-render">' + renderLogo('mptRd') + '<span>Autodeploy via <b>Render</b></span><i class="mpt-sp-deploy">GitHub → main</i></div>' +
       '</div>';
     var skip = document.createElement('button');
     skip.type = 'button';
