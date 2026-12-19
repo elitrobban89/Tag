@@ -109,7 +109,7 @@ Bytet till 2.0 gjordes efter att svaren jämförts fält för fält mot 1.8 på 
 - **AI-förslag** – tre kategoriknappar (Storstad / Natur / Strand) via Groq AI
 - **CO2-besparing** – visar kg CO2 sparat jämfört med bilresa
 - **Mobilanpassad** – responsiv layout med media queries för smala skärmar; chattpanelens brytpunkt ligger på 640 px så att även bredare telefoner (Pixel 412 px, iPhone Pro Max 430 px) träffas, plus en egen regel för liggande läge (`max-height: 480px`)
-- **UptimeRobot** – pingar `/health` var 5:e minut, håller Render-instansen varm
+- **UptimeRobot** – övervakar tjänsten, men håller den inte vaken
 - **PWA-stöd** – `manifest.json` gör appen installerbar på Android/iOS via "Lägg till på startskärm"
 
 ## Bildkällor
@@ -267,8 +267,7 @@ Appen är ett demonstrationsprojekt — ingen riktig bokning eller betalning ske
 
 ## Driftstatus
 
-Appen monitoreras via [UptimeRobot](https://uptimerobot.com) som pingar `/health` var 5:e minut.
-Detta håller även Render free tier-instansen vaken så att appen svarar direkt utan cold start-fördröjning.
+Tjänsten ligger på Renders gratisnivå och somnar efter en stunds tystnad, så första besöket efter en paus får vänta. Startcachen (se Deploy) kortar väntan. UptimeRobot övervakar tjänsten men håller den inte vaken, eftersom det drog för mycket på gratisnivån.
 
 ## Lokal körning
 
