@@ -1059,7 +1059,7 @@
         var lista = document.createElement('details');
         lista.className = 'tc-routemap-stopp';
         lista.innerHTML = '<summary>Visa alla stopp</summary><ol>' + pts.map(function (p) {
-          return '<li><b>' + tcEsc(p.avg || p.ank) + '</b>' + tcEsc(p.name) + '</li>';
+          return '<li><b>' + tcEsc(p.avg || p.ank || '–') + '</b>' + tcEsc(p.name) + '</li>';
         }).join('') + '</ol>';
         box.appendChild(lista);
         if (tag.onStopp) tag.onStopp(pts);
@@ -1505,7 +1505,7 @@
       onStopp: function (pts) {
         if (_focusedDep !== fokus) return;
         _focusedDepContext += '\nTåget stannar på (i ordning, med tid): ' +
-          pts.map(function (p) { return p.name + ' ' + (p.avg || p.ank); }).join(', ') + '\n';
+          pts.map(function (p) { return p.name + ' ' + (p.avg || p.ank || '(tid saknas hos Trafikverket)'); }).join(', ') + '\n';
       }
     });
 

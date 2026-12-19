@@ -102,8 +102,13 @@ public class WebController {
                                         @RequestParam(defaultValue = "") String date,
                                         @RequestParam(defaultValue = "") String from,
                                         @RequestParam(defaultValue = "") String to) {
-        List<TrafikverketService.Stopp> alla = trafikverketService.getStopp(train, parseDate(date));
-        return ResponseEntity.ok(TrafikverketService.delstracka(alla, from, to));
+        List<TrafikverketService.Stopp> del = TrafikverketService.delstracka(
+            trafikverketService.getStopp(train, parseDate(date), from), from, to);
+        TrainStation mal = null;
+        try {
+            if (!to.isBlank()) mal = trafikverketService.findStationByName(to).orElse(null);
+        } catch (Exception e) { /* stationslistan gick inte att hämta — stoppen visas som de är */ }
+        return ResponseEntity.ok(TrafikverketService.medMal(del, from, mal));
     }
 
     // ── Antal stopp på vägen för hela avgångslistan ───────────────
