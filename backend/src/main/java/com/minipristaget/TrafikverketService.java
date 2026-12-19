@@ -251,6 +251,7 @@ public class TrafikverketService {
 
         List<TrainDeparture> departures = new ArrayList<>();
         Map<TrainDeparture, Integer> riktigRestid = new HashMap<>();
+        Map<TrainDeparture, String> saknarAnkomst = new HashMap<>();   // avgångstiden som ISO
         if (announcements.isArray()) {
             for (JsonNode ann : announcements) {
                 if (!harMal) { departures.add(parseAnnouncement(ann)); continue; }
@@ -262,7 +263,11 @@ public class TrafikverketService {
                         // Slutstation utan ankomstpost: stationer utanför det svenska nätet
                         // (Oslo) annonseras som mål men aldrig med en ankomst. Vy:s direkttåg
                         // Göteborg → Oslo föll därför bort. Restiden uppskattas för dem.
-                        if (toSt != null && slutarVid(ann, toSt.getSignature())) departures.add(parseAnnouncement(ann));
+                        if (toSt != null && slutarVid(ann, toSt.getSignature())) {
+                            TrainDeparture dep = parseAnnouncement(ann);
+                            departures.add(dep);
+                            saknarAnkomst.put(dep, depIso);
+                        }
                         continue;
                     }
                     TrainDeparture dep = parseAnnouncement(ann);
@@ -275,6 +280,8 @@ public class TrafikverketService {
                 }
             }
         }
+
+        Map<TrainDeparture, SistaStopp> sistaStopp = hamtaSistaStopp(saknarAnkomst, date);
 
         // Enrich with train model info, price and travel time
         TrainStation fromSt = stationIndex != null ? stationIndex.get(fromSignature.toUpperCase()) : null;
@@ -317,7 +324,13 @@ public class TrafikverketService {
                     dep.setHasSeatMap(model.hasSeatMap());
                     dep.setSeatLayout(model.seatLayout());
                     Integer riktig = riktigRestid.get(dep);
+                    SistaStopp sista = sistaStopp.get(dep);
+                    TrainStation sistaSt = sista == null ? null : stationIndex.get(sista.signatur());
                     dep.setTravelMinutes(riktig != null ? riktig
+                        // Ankomsten saknas: riktig tid till sista kända stoppet, uppskattat därifrån
+                        : sistaSt != null ? sista.minuter() + trainModelService.estimateTravelMinutes(
+                            haversine(sistaSt.getLat(), sistaSt.getLon(), prisMal.getLat(), prisMal.getLon()),
+                            model.avgSpeedKmh())
                         : trainModelService.estimateTravelMinutes(dist, model.avgSpeedKmh()));
                     // CO2 savings: car ~110 g/km vs Swedish train ~6 g/km
                     double co2 = Math.round((110.0 - 6.0) * dist / 1000.0 * 10.0) / 10.0;
@@ -749,6 +762,10 @@ public class TrafikverketService {
      * Den FÖRSTA ankomsten efter avgången. Ett tågnummer kan ha två ankomster i fönstret:
      * tåg 451 (Stockholm 21:22) var framme i Göteborg 01:47 natten FÖRE — gårdagens tur —
      * och 00:47 natten efter. Att ta den första i listan kastade tåget helt.
+     *
+     * <p>En ankomst ett dygn bort eller mer är MORGONDAGENS tur: samma tågnummer har då redan
+     * avgått igen. 2026-12-21 saknade tåg 2026 sin ankomst i Stockholm, och nästa dags ankomst
+     * gav restiden 27 h 34 min.
      */
     static Ankomst firstArrivalAfter(String departureIso, List<Ankomst> arrivals) {
         if (arrivals == null) return null;
@@ -756,9 +773,52 @@ public class TrafikverketService {
         Integer bestMin = null;
         for (Ankomst a : arrivals) {
             Integer min = travelMinutes(departureIso, a.planerad());
-            if (min != null && (bestMin == null || min < bestMin)) { best = a; bestMin = min; }
+            if (min != null && min < DYGN && (bestMin == null || min < bestMin)) { best = a; bestMin = min; }
         }
         return best;
+    }
+
+    private static final int DYGN = 24 * 60;
+
+    /** Tågets sista kända plats efter avgången, och minuterna dit. */
+    record SistaStopp(String signatur, int minuter) {}
+
+    /**
+     * Sista kända stoppet för tåg vars ankomst vid målet saknas hos Trafikverket.
+     *
+     * <p>Restiden gissades förut på fågelvägen. VR:s tåg från Göteborg 17:54 gick den 2026-12-21
+     * via Karlstad och tog över sex timmar, men visades som 2 h 30 min. Alla tågen hämtas i en
+     * fråga, och bara när någon ankomst saknas. Svarar källan inte gäller den gamla gissningen.
+     */
+    private Map<TrainDeparture, SistaStopp> hamtaSistaStopp(Map<TrainDeparture, String> saknar, LocalDate date) {
+        Map<TrainDeparture, SistaStopp> ut = new HashMap<>();
+        List<String> nummer = saknar.keySet().stream().map(TrainDeparture::getTrainId)
+                .filter(t -> t != null && t.matches("\\d{1,6}")).distinct().limit(60).toList();
+        if (nummer.isEmpty() || stationIndex == null) return ut;
+        try {
+            JsonNode rader = hamtaTagRader(nummer, date);
+            saknar.forEach((dep, depIso) -> {
+                SistaStopp s = sistaStopp(rader, dep.getTrainId(), depIso, stationIndex.keySet());
+                if (s != null) ut.put(dep, s);
+            });
+        } catch (Exception e) {
+            // Uppskattningen på fågelvägen gäller då för alla
+        }
+        return ut;
+    }
+
+    /** Den senaste raden för tåget efter avgången, inom ett dygn och på en känd station. */
+    static SistaStopp sistaStopp(JsonNode rader, String tagnummer, String depIso, java.util.Set<String> kanda) {
+        SistaStopp sista = null;
+        if (rader == null || !rader.isArray()) return null;
+        for (JsonNode r : rader) {
+            if (!r.path("AdvertisedTrainIdent").asString("").equals(tagnummer)) continue;
+            String sig = r.path("LocationSignature").asString("").toUpperCase();
+            Integer min = travelMinutes(depIso, r.path("AdvertisedTimeAtLocation").asString(""));
+            if (min == null || min >= DYGN || !kanda.contains(sig)) continue;
+            if (sista == null || min > sista.minuter()) sista = new SistaStopp(sig, min);
+        }
+        return sista;
     }
 
     /** Alla ankomster per tågnummer, i tidsordning. */
@@ -981,6 +1041,17 @@ public class TrafikverketService {
         List<String> giltiga = tagnummer.stream().map(String::trim).filter(t -> t.matches("\\d{1,6}"))
                 .distinct().limit(60).toList();
         if (giltiga.isEmpty()) return Map.of();
+        try {
+            getAllStations();
+            JsonNode anns = hamtaTagRader(giltiga, datum);
+            return raknaStopp(anns, stationIndex == null ? Map.of() : stationIndex, fran, till);
+        } catch (Exception e) {
+            return Map.of();
+        }
+    }
+
+    /** Alla annonserade stopp för flera tåg, från dygnets början till kl. 12 dagen efter. */
+    private JsonNode hamtaTagRader(List<String> tagnummer, LocalDate datum) throws Exception {
         String xml = """
             <REQUEST>
               <LOGIN authenticationkey="%s"/>
@@ -999,14 +1070,8 @@ public class TrafikverketService {
                 <INCLUDE>AdvertisedTimeAtLocation</INCLUDE>
               </QUERY>
             </REQUEST>
-            """.formatted(apiKey, String.join(",", giltiga), datum, datum.plusDays(1));
-        try {
-            getAllStations();
-            JsonNode anns = callApi(xml).path("RESPONSE").path("RESULT").get(0).path("TrainAnnouncement");
-            return raknaStopp(anns, stationIndex == null ? Map.of() : stationIndex, fran, till);
-        } catch (Exception e) {
-            return Map.of();
-        }
+            """.formatted(apiKey, String.join(",", tagnummer), datum, datum.plusDays(1));
+        return callApi(xml).path("RESPONSE").path("RESULT").get(0).path("TrainAnnouncement");
     }
 
     /** Delar upp raderna per tåg, bygger stoppen och räknar dem mellan resenärens stationer. */

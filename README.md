@@ -13,6 +13,8 @@ Tågsökningsapp med MiniPris-deals inbyggd via iframe på [elitrobban.se/minipr
 - **Auto-imorgon** – om inga fler tåg kvar idag byter appen automatiskt till morgondagens avgångar med gul notis
 - **Svensk tidszon** – servern kör UTC men all tidslogik använder `Europe/Stockholm`
 
+- **Restid när ankomsten saknas** (2026-12-19) – ibland saknar Trafikverket tågets ankomst vid målet. Då räknas restiden till tågets sista kända stopp, och bara resten uppskattas. En ankomst ett dygn bort hör till nästa dags tåg och används aldrig (tåg 2026 visade 27 h 34 min)
+
 ### Priser & klasser
 - **MiniPris** – kraftigt rabatterade flash-priser med överstruket ordinariepris och rött MiniPris-badge
 - **Reseklasser** – expanderbart val av 2 klass, 2 klass Lugn eller 1 klass med SJ:s förmåner och prislogik
@@ -77,6 +79,7 @@ Bytet till 2.0 gjordes efter att svaren jämförts fält för fält mot 1.8 på 
 ### AI-chatt
 - **Kontextkänslig chatbot** – läser automatiskt av din sökning och vet exakt vilka avgångar som visas: operatör, avgångstid, pris, restid och platser kvar. Söker du Göteborg C → Stockholm C ser AI:n alla avgångar och kan direkt svara "avgång 07:45 MTRX är snabbast men har inga platser — nästa med MiniPris är 09:15"
 - **Avgångsfokuserad kontext** – klickar du på ett avgångskort för att expandera det fokuseras chatboten automatiskt på just den avgången. Kontextbaren uppdateras till t.ex. "🚂 15:05 – 19:15 · 4h 10min · Göteborg → Stockholm", snabbchipsen byts till avgångsspecifika (🪑 Vilken klass?, 🛜 WiFi & 5G, 🧳 Bagage, 🗺 Till centrum) och en intro-bubbla visas med tider, pris och platser kvar. Väljer du ett annat kort uppdateras kontexten direkt.
+- **Snabbast och billigast räknas av koden** (2026-12-19) – hela avgångslistan följer med även när en avgång är vald, med snabbaste och billigaste tåget uträknat. Förut såg AI:n bara det valda tåget och kallade det snabbast
 - **Tågassistent** – hjälper med billigaste biljett, snabbaste avgång och var det finns platser kvar just nu
 - **Glassmorphism-design** – blå/mörkblå panel med `backdrop-filter: blur(24px)`
 - **Chattikonen är ett Rc-ellok i 3D** – Tågabs Rm 1261 i silver och rött (Bo'Bo', hytt i båda ändar, strömavtagare). Hjulen snurrar, strömavtagaren slår gnistor mot kontaktledningen, loket vrider sig i perspektiv och hela knappen svävar. Knappen sitter **uppe till höger**: bredvid appkortet på bred skärm och i sidhuvudets hörn när skärmen är smalare än kortet. Förut satt den i underkanten, som i den 850 px höga iframen på elitrobban.se hamnade under vikkanten
@@ -138,13 +141,13 @@ Krediten visas i appen: som hovertext på avgångskortets miniatyr och som rad u
 > Bygget kör på **Eclipse Temurin 27**: `eclipse-temurin:27-jdk` bygger, `eclipse-temurin:27-jre` kör och CI använder `distribution: 'temurin'`. Mellan 2026-09-22 och 2026-10-05 gick bygget på BellSoft Liberica, eftersom Temurin ännu inte hade publicerat några 27-avbildningar. Maven kommer fortfarande från **Maven-wrappern i repot** (3.9.16): `maven:3.9-eclipse-temurin-27` finns inte än, och wrappern hämtar Maven själv med wget, curl **eller bara java**.
 ## Tester & CI
 
-109 tester i tre lager — ren logik, HTTP-felvägar och controller-lagret (MockMvc, tjänsterna mockas):
+111 tester i tre lager — ren logik, HTTP-felvägar och controller-lagret (MockMvc, tjänsterna mockas):
 
 | Testklass | Täcker |
 |-----------|--------|
 | `TrainModelServiceTest` (43) | Prislogiken (MiniPris slutar på 9, klassordning, determinism), operatörsmappning, SJ 3000-valet på tågnummer, bekräftad avgång, produktnamn och destination, tågnummerserier när operatör saknas, platser kvar, restid |
 | `TrainLayoutServiceTest` (11) | Vagnsskisserna: alla layouter har vagnar/toalett/bistro, SJ 3000:s fyra vagnar, avstånd till bistro och närmaste toalett över vagnsgräns, platsfakta och promptbeskrivningen, fönster-/gångplatser och bordsgrupper |
-| `TrafikverketServiceTest` (24) | Avgångarnas restid och byten (2026-09-27): restiden räknas ur tågets **riktiga ankomst** vid målet, inte ur en snabbtågsgissning — ankomst efter midnatt ger rätt restid, ankomst FÖRE avgången (samma tågnummer åt fel håll, eller gårdagens tur) räknas inte, och saknad ankomst betyder att tåget inte stannar där. Byten: tåget som är framme först väljs, direkttåg och samma tågnummer blir inget byte, resor som slås av en senare avgång med samma ankomst sorteras bort, och bytesstationen måste ligga på vägen. Stationsuppslaget: stadsnamn ger centralstationen, alias (Kastrup/København), "Trollhättan C" provas utan suffix. Chattens resekarta klipper ut resenärens delsträcka |
+| `TrafikverketServiceTest` (26) | Avgångarnas restid och byten (2026-09-27): restiden räknas ur tågets **riktiga ankomst** vid målet, inte ur en snabbtågsgissning — ankomst efter midnatt ger rätt restid, ankomst FÖRE avgången (samma tågnummer åt fel håll, eller gårdagens tur) räknas inte, och saknad ankomst betyder att tåget inte stannar där. Byten: tåget som är framme först väljs, direkttåg och samma tågnummer blir inget byte, resor som slås av en senare avgång med samma ankomst sorteras bort, och bytesstationen måste ligga på vägen. Stationsuppslaget: stadsnamn ger centralstationen, alias (Kastrup/København), "Trollhättan C" provas utan suffix. Chattens resekarta klipper ut resenärens delsträcka |
 | `GroqChatServiceTest` (5) | Meddelandelistan: systemprompt, avgångskontext, historiktrimning till 8, konfigurationskoll |
 | `GroqChatServiceHttpTest` (5) | HTTP-felvägar mot lokal stubbserver: 429/401/5xx ger begripliga fel, svar utan content ger standardtext |
 | `WebControllerTest` (14) | Autocomplete-sortering (prefix först), valideringsfel 400, auto-imorgon-logiken, chattens rate limit → 429, `/api/train-layout` (JSON + 404) och att skiss + platsfakta hamnar i chattkontexten |
