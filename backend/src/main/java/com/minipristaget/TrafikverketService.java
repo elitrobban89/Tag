@@ -994,10 +994,13 @@ public class TrafikverketService {
     private final ConcurrentHashMap<String, StoppCache> stoppCache = new ConcurrentHashMap<>();
     private static final long STOPP_TTL_MS = 10 * 60 * 1000L;
 
-    /** Tågets stopp en viss dag, i tidsordning. Tom lista när tåget inte finns eller källan inte svarar. */
-    public List<Stopp> getStopp(String tagnummer, LocalDate datum) {
+    /**
+     * Stoppen på den tur som går från {@code fran} en viss dag, i tidsordning. Tom lista när tåget
+     * inte finns eller källan inte svarar.
+     */
+    public List<Stopp> getStopp(String tagnummer, LocalDate datum, String fran) {
         if (tagnummer == null || !tagnummer.trim().matches("\\d{1,6}")) return List.of();
-        String nyckel = tagnummer.trim() + "|" + datum;
+        String nyckel = tagnummer.trim() + "|" + datum + "|" + (fran == null ? "" : fran.toLowerCase().trim());
         StoppCache hit = stoppCache.get(nyckel);
         if (hit != null && System.currentTimeMillis() - hit.tid() < STOPP_TTL_MS) return hit.stopp();
         String xml = """
@@ -1021,7 +1024,8 @@ public class TrafikverketService {
         try {
             getAllStations(); // stationsindexet behövs för namn och koordinater
             JsonNode anns = callApi(xml).path("RESPONSE").path("RESULT").get(0).path("TrainAnnouncement");
-            List<Stopp> stopp = byggStopp(anns, stationIndex == null ? Map.of() : stationIndex);
+            Map<String, TrainStation> index = stationIndex == null ? Map.of() : stationIndex;
+            List<Stopp> stopp = byggStopp(dagensTur(anns, index, datum, fran), index);
             if (!stopp.isEmpty()) stoppCache.put(nyckel, new StoppCache(stopp, System.currentTimeMillis()));
             return stopp;
         } catch (Exception e) {
@@ -1044,7 +1048,7 @@ public class TrafikverketService {
         try {
             getAllStations();
             JsonNode anns = hamtaTagRader(giltiga, datum);
-            return raknaStopp(anns, stationIndex == null ? Map.of() : stationIndex, fran, till);
+            return raknaStopp(anns, stationIndex == null ? Map.of() : stationIndex, datum, fran, till);
         } catch (Exception e) {
             return Map.of();
         }
@@ -1075,7 +1079,8 @@ public class TrafikverketService {
     }
 
     /** Delar upp raderna per tåg, bygger stoppen och räknar dem mellan resenärens stationer. */
-    static Map<String, Integer> raknaStopp(JsonNode anns, Map<String, TrainStation> index, String fran, String till) {
+    static Map<String, Integer> raknaStopp(JsonNode anns, Map<String, TrainStation> index, LocalDate datum,
+                                           String fran, String till) {
         Map<String, tools.jackson.databind.node.ArrayNode> perTag = new java.util.LinkedHashMap<>();
         if (anns == null || !anns.isArray()) return Map.of();
         for (JsonNode a : anns)
@@ -1083,13 +1088,76 @@ public class TrafikverketService {
                     k -> new ObjectMapper().createArrayNode()).add(a);
         Map<String, Integer> ut = new java.util.LinkedHashMap<>();
         perTag.forEach((tag, rader) -> {
-            List<Stopp> alla = byggStopp(rader, index);
+            List<Stopp> alla = byggStopp(dagensTur(rader, index, datum, fran), index);
             List<Stopp> del = delstracka(alla, fran, till);
             // Hittades inte både start och mål är talet inte resenärens — hellre inget tal än fel tal.
             if (del.size() >= 2 && sammaStation(del.get(0).namn(), fran)
                     && sammaStation(del.get(del.size() - 1).namn(), till))
                 ut.put(tag, del.size() - 2);
         });
+        return ut;
+    }
+
+    private static final long NY_TUR_MIN = 6 * 60;
+
+    /**
+     * Raderna för EN tur med tåget. Samma tågnummer går varje dag, och hämtningen sträcker sig från
+     * midnatt till kl. 12 dagen efter: slutet av gårdagens tur och början av morgondagens följer med.
+     *
+     * <p>Tåg 2046 (Göteborg 17:54, framme efter midnatt) fick därför Stockholm 00:14, gårdagens
+     * ankomst, FÖRE Göteborg, och linjen på resekartan började i fel ände.
+     *
+     * <p>En ny tur börjar efter ett uppehåll på minst sex timmar, eller när samma händelse på samma
+     * plats kommer igen minst tolv timmar senare. Rätt tur är den som är i {@code fran} den sökta dagen. Det gäller också ett
+     * nattåg man kliver på efter midnatt. Annars gäller den sista turen som börjar den dagen.
+     */
+    static JsonNode dagensTur(JsonNode anns, Map<String, TrainStation> index, LocalDate datum, String fran) {
+        if (anns == null || !anns.isArray() || datum == null) return anns;
+        List<tools.jackson.databind.node.ArrayNode> turer = new ArrayList<>();
+        Map<String, String> sedda = new HashMap<>();   // händelse → när
+        String forra = null;
+        for (JsonNode a : anns) {
+            String iso = a.path("AdvertisedTimeAtLocation").asString("");
+            if (parseTid(iso) == null) continue;
+            String handelse = a.path("LocationSignature").asString("") + "|" + a.path("ActivityType").asString("");
+            Integer uppehall = forra == null ? null : travelMinutes(forra, iso);
+            Integer sedanSist = travelMinutes(sedda.get(handelse), iso);
+            if (turer.isEmpty() || (uppehall != null && uppehall >= NY_TUR_MIN)
+                    || (sedanSist != null && sedanSist >= DYGN / 2)) {
+                turer.add(new ObjectMapper().createArrayNode());
+                sedda.clear();
+            }
+            turer.get(turer.size() - 1).add(a);
+            sedda.put(handelse, iso);
+            forra = iso;
+        }
+        JsonNode sistaSomBorjar = null;
+        for (JsonNode tur : turer) {
+            for (JsonNode a : tur) {
+                TrainStation s = index.get(a.path("LocationSignature").asString("").toUpperCase());
+                if (s != null && sammaStation(s.getName(), fran) && arDatum(a, datum)) return tur;
+            }
+            if (arDatum(tur.get(0), datum)) sistaSomBorjar = tur;
+        }
+        return sistaSomBorjar != null ? sistaSomBorjar : anns;
+    }
+
+    private static boolean arDatum(JsonNode rad, LocalDate datum) {
+        return rad.path("AdvertisedTimeAtLocation").asString("").startsWith(datum.toString());
+    }
+
+    /**
+     * Lägger till målet sist, utan tid, när Trafikverket saknar ankomsten där. Annars slutade
+     * resekartan till Stockholm i Flemingsberg. Hittas inte påstigningen är listan inte resenärens,
+     * och då läggs inget till.
+     */
+    static List<Stopp> medMal(List<Stopp> stopp, String fran, TrainStation mal) {
+        if (mal == null || stopp.stream().anyMatch(s -> sammaStation(s.namn(), mal.getName()))) return stopp;
+        int a = 0;
+        while (a < stopp.size() && !sammaStation(stopp.get(a).namn(), fran)) a++;
+        if (a == stopp.size()) return stopp;
+        List<Stopp> ut = new ArrayList<>(stopp.subList(a, stopp.size()));
+        ut.add(new Stopp(mal.getName(), mal.getSignature().toUpperCase(), mal.getLat(), mal.getLon(), "", ""));
         return ut;
     }
 

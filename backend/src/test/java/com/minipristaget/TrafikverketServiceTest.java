@@ -276,6 +276,67 @@ class TrafikverketServiceTest {
         assertThat(stopp.get(3).avgang()).isEmpty();
     }
 
+    private static JsonNode rader(String... r) {   // "Cst Ankomst 2026-12-21T00:14"
+        var ut = new ObjectMapper().createArrayNode();
+        for (String rad : r) {
+            String[] d = rad.split(" ");
+            ut.addObject().put("AdvertisedTrainIdent", "2046").put("LocationSignature", d[0])
+                .put("ActivityType", d[1]).put("AdvertisedTimeAtLocation", d[2] + ":00.000+01:00");
+        }
+        return ut;
+    }
+
+    private static List<String> tur(JsonNode anns, String datum, String fran) {
+        return TrafikverketService.byggStopp(TrafikverketService.dagensTur(anns, INDEX,
+                java.time.LocalDate.parse(datum), fran), INDEX).stream()
+            .map(s -> s.namn() + " " + s.ankomst() + "/" + s.avgang()).toList();
+    }
+
+    @Test
+    void gardagensAnkomstEfterMidnattHamnarInteForst() {
+        JsonNode anns = rader("Cst Ankomst 2026-12-21T00:14", "G Avgang 2026-12-21T17:54",
+            "Ör Ankomst 2026-12-21T22:04", "Ör Avgang 2026-12-21T22:18", "Cst Ankomst 2026-12-22T00:26");
+        assertThat(tur(anns, "2026-12-21", "Göteborg C"))
+            .containsExactly("Göteborg C /17:54", "Örebro C 22:04/22:18", "Stockholm C 00:26/");
+        assertThat(tur(anns, "2026-12-21", "")).hasSize(3).first().isEqualTo("Göteborg C /17:54");
+    }
+
+    @Test
+    void morgondagensTurSkriverInteOverDagens() {
+        // Dagens ankomst i Stockholm saknas: morgondagens 10:58 får inte lånas in
+        JsonNode anns = rader("G Avgang 2026-12-21T07:24", "Ör Avgang 2026-12-21T09:55",
+            "G Avgang 2026-12-22T07:20", "Ör Avgang 2026-12-22T09:50", "Cst Ankomst 2026-12-22T10:58");
+        assertThat(tur(anns, "2026-12-21", "Göteborg C")).containsExactly("Göteborg C /07:24", "Örebro C /09:55");
+    }
+
+    @Test
+    void nattagetManKliverPaEfterMidnattArRattTur() {
+        JsonNode anns = rader("Vå Avgang 2026-12-21T00:50", "G Ankomst 2026-12-21T06:00",
+            "Cst Avgang 2026-12-21T23:00", "Vå Avgang 2026-12-22T00:50", "G Ankomst 2026-12-22T06:05");
+        assertThat(tur(anns, "2026-12-21", "Västerås C")).containsExactly("Västerås C /00:50", "Göteborg C 06:00/");
+        assertThat(tur(anns, "2026-12-21", "Stockholm C"))
+            .containsExactly("Stockholm C /23:00", "Västerås C /00:50", "Göteborg C 06:05/");
+    }
+
+    @Test
+    void sammaStationTvaGangerDelarInteTuren() {
+        JsonNode anns = rader("Cst Avgang 2026-12-21T08:00", "Vå Avgang 2026-12-21T09:00",
+            "Ör Avgang 2026-12-21T10:00", "Vå Avgang 2026-12-21T11:00", "G Ankomst 2026-12-21T14:00");
+        assertThat(tur(anns, "2026-12-21", "Stockholm C")).hasSize(4).last().isEqualTo("Göteborg C 14:00/");
+    }
+
+    @Test
+    void maletLaggsTillNarAnkomstenSaknas() {
+        var stopp = List.of(new TrafikverketService.Stopp("Göteborg C", "G", 0, 0, "", "12:24"),
+            new TrafikverketService.Stopp("Örebro C", "ÖR", 0, 0, "14:58", "14:58"));
+        assertThat(TrafikverketService.medMal(stopp, "Göteborg C", INDEX.get("CST")))
+            .extracting(TrafikverketService.Stopp::namn).containsExactly("Göteborg C", "Örebro C", "Stockholm C");
+        // målet finns redan, påstigningen saknas, eller målet är okänt: oförändrat
+        assertThat(TrafikverketService.medMal(stopp, "Göteborg C", INDEX.get("ÖR"))).isSameAs(stopp);
+        assertThat(TrafikverketService.medMal(stopp, "Malmö C", INDEX.get("CST"))).isSameAs(stopp);
+        assertThat(TrafikverketService.medMal(stopp, "Göteborg C", null)).isSameAs(stopp);
+    }
+
     @Test
     void delstrackanKlipperUtResenarensDel() {
         var alla = List.of(
@@ -308,7 +369,8 @@ class TrafikverketServiceTest {
               {"AdvertisedTrainIdent":"999","LocationSignature":"Vå","ActivityType":"Ankomst","AdvertisedTimeAtLocation":"2026-09-29T10:00:00.000+02:00"}
             ]""");
 
-        Map<String, Integer> antal = TrafikverketService.raknaStopp(anns, INDEX, "Stockholm C", "Göteborg C");
+        Map<String, Integer> antal = TrafikverketService.raknaStopp(anns, INDEX,
+            java.time.LocalDate.parse("2026-09-29"), "Stockholm C", "Göteborg C");
 
         assertThat(antal).containsEntry("437", 1).containsEntry("177", 2).doesNotContainKey("999");
     }
