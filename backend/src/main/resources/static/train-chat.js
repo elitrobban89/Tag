@@ -36,14 +36,39 @@
     try { localStorage.setItem('tc-chat', JSON.stringify(trainChatHistory.slice(-20))); } catch(e) {}
   }
 
+  function tcRestid(min) {
+    return Math.floor(min / 60) + "h" + (min % 60 ? (min % 60) + "m" : "");
+  }
+
+  /**
+   * Snabbast och billigast, uträknat här. Modellen påstod att tåget man tittade på var snabbast
+   * (3h22m) fast listan hade ett på 3h16m, eftersom den bara såg det tåget.
+   */
+  function tcBastILista(deps) {
+    var gar = deps.filter(function (d) { return !d.canceled; });
+    function minsta(tal, text) {
+      var v = gar.map(tal).filter(function (n) { return n > 0; });
+      if (!v.length) return "";
+      var bast = Math.min.apply(null, v);
+      var tag = gar.filter(function (d) { return tal(d) === bast; });
+      return tag.slice(0, 4).map(function (d) { return d.departureTime; }).join(", ") +
+        (tag.length > 4 ? " med flera" : "") + " (" + text(bast) + ")";
+    }
+    var snabb = minsta(function (d) { return d.travelMinutes || 0; }, tcRestid);
+    var billig = minsta(function (d) { return parseInt(String(d.price || "").replace(/[^0-9]/g, ""), 10) || 0; },
+      function (n) { return n + " kr"; });
+    return (snabb ? "Snabbast i hela listan: " + snabb + "\n" : "") + (billig ? "Billigast i hela listan: " + billig + "\n" : "");
+  }
+
   function buildDepartureContext(data) {
     if (!data || !data.departures || data.departures.length === 0) return null;
-    var lines = ["Sökresultat: " + data.fromName + " → " + data.toName + ", " + data.date];
+    var lines = ["Sökresultat: " + data.fromName + " → " + data.toName + ", " + data.date +
+      "\n" + tcBastILista(data.departures).trim()];
     data.departures.forEach(function (d, i) {
       if (d.canceled) return;
       var seats = d.seatsLeft > 0 ? d.seatsLeft + " platser kvar" : "inga MiniPris-platser";
       var price = d.price || "okänt pris";
-      var time  = d.travelMinutes ? Math.floor(d.travelMinutes / 60) + "h" + (d.travelMinutes % 60 ? (d.travelMinutes % 60) + "m" : "") : "";
+      var time  = d.travelMinutes ? tcRestid(d.travelMinutes) : "";
       lines.push((i + 1) + ". " + d.departureTime + " (" + (d.operator || "okänd operatör") + ") — " + price + " — " + seats + (time ? " — restid " + time : ""));
     });
     if (data.returnDepartures && data.returnDepartures.length > 0) {
@@ -1148,7 +1173,8 @@
     trainChatHistory.push({ role: "user", content: message });
     tcSaveChatHistory();
 
-    var context = _focusedDepContext || buildDepartureContext(window._trainSearchData);
+    // Hela listan följer med även när en avgång är vald, så att "vilken är snabbast?" får rätt svar
+    var context = [_focusedDepContext, buildDepartureContext(window._trainSearchData)].filter(Boolean).join("\n\n") || null;
     var limited = trainChatHistory.slice(-10);
 
     // Skiss + ev. vald plats följer med varje fråga: servern räknar avstånden och lägger
@@ -1421,7 +1447,8 @@
       (slutstation ? 'Tåget fortsätter mot ' + slutstation + ' — resenären kliver av i ' + toName + '\n' : '') +
       'Pris: ' + price + '\n' +
       (seatsLeft > 0 ? 'MiniPris-platser kvar: ' + seatsLeft + '\n' : 'Inga MiniPris-platser kvar\n') +
-      '\nSvara med fokus på just denna avgång.';
+      '\nSvara med fokus på just denna avgång. Frågar användaren vilken avgång som är snabbast, billigast eller ' +
+      'bäst: svara ur raderna "Snabbast/Billigast i hela listan" i sökresultatet, även när det är ett annat tåg.\n';
 
     _focusedDep = { depTime: depTime, arrTime: arrTime, fromName: fromName, toName: toName };
 

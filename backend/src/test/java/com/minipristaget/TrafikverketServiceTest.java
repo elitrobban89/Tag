@@ -78,6 +78,29 @@ class TrafikverketServiceTest {
     }
 
     @Test
+    void morgondagensAnkomstHorInteTillDagensAvgang() {
+        // Tåg 2026 Göteborg 07:24 saknade sin ankomst 2026-12-21: nästa dags gav 27 h 34 min
+        assertThat(TrafikverketService.firstArrivalAfter("2026-12-21T07:24:00.000+01:00",
+            List.of(ank("2026-12-22T10:58:00.000+01:00")))).isNull();
+    }
+
+    @Test
+    void sistaKandaStoppetAnvandsNarAnkomstenSaknas() throws Exception {
+        // Tåg 2046 gick via Karlstad och passerade midnatt. Natten före står samma nummer också.
+        JsonNode rader = new ObjectMapper().readTree("""
+            [ {"AdvertisedTrainIdent":"2046","LocationSignature":"Flb","AdvertisedTimeAtLocation":"2026-12-21T00:15:00.000+01:00"},
+              {"AdvertisedTrainIdent":"2046","LocationSignature":"K",  "AdvertisedTimeAtLocation":"2026-12-21T23:24:00.000+01:00"},
+              {"AdvertisedTrainIdent":"2046","LocationSignature":"Flb","AdvertisedTimeAtLocation":"2026-12-22T00:15:00.000+01:00"},
+              {"AdvertisedTrainIdent":"2046","LocationSignature":"Okänd","AdvertisedTimeAtLocation":"2026-12-22T00:20:00.000+01:00"},
+              {"AdvertisedTrainIdent":"2036","LocationSignature":"K",  "AdvertisedTimeAtLocation":"2026-12-22T01:00:00.000+01:00"} ]
+            """);
+        var kanda = java.util.Set.of("FLB", "K");
+        assertThat(TrafikverketService.sistaStopp(rader, "2046", "2026-12-21T17:54:00.000+01:00", kanda))
+            .isEqualTo(new TrafikverketService.SistaStopp("FLB", 381));
+        assertThat(TrafikverketService.sistaStopp(rader, "999", "2026-12-21T17:54:00.000+01:00", kanda)).isNull();
+    }
+
+    @Test
     void ingenAnkomstEfterAvgangenGerNull() {
         assertThat(TrafikverketService.firstArrivalAfter("2026-09-28T21:22:00.000+02:00",
             List.of(ank("2026-09-28T01:47:00.000+02:00")))).isNull();
