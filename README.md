@@ -130,7 +130,7 @@ Krediten visas i appen: som hovertext på avgångskortets miniatyr och som rad u
 | Avgångsdata | Trafikverket Open Data API — `TrainAnnouncement` i namespace `rail.trafficinfo`, schemaversion 2.0 |
 | AI-chatbot | Groq API (`openai/gpt-oss-120b`, `reasoning_effort: low`), avgångskontextuell, max 8 meddelanden historik |
 | AI-förslag | Groq API (`openai/gpt-oss-120b`, `reasoning_effort: low`), cache 2 h per (from+kategori) |
-| Deploy | Render (Docker, free tier), autodeploy från `main` |
+| Deploy | Render (Docker, free tier), autodeploy från `main`. **Startcache sedan 2026-12-19:** när imagen byggs startas appen en gång, och Javas startcache (`app.aot`, JEP 514) sparas i den. Där ligger klasserna redan inlästa och länkade, ett arbete som Java annars gör om vid varje start. Tjänsten vaknar då på 19 sekunder i stället för 68, uppmätt lokalt med 0,1 processorkärna. JVM-flaggorna i Dockerfilen måste vara desamma när cachen spelas in och när appen körs. Statiska filer skickas med `Cache-Control: no-cache`, så att besökare får ny JavaScript direkt efter en deploy. |
 | Frontend | Inbyggd via `<iframe>` i WordPress/Gutenberg |
 
 > **Java 27 sedan 2026-09-22** (GA 15 september). Provat på riktigt innan det byttes: ren ombyggnad på JDK 27+35, klassfilsversion **71** och gröna tester — varken Mockito eller Byte Buddy behövde röras.
