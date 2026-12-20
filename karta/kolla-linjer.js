@@ -24,6 +24,8 @@ async function nat(gammal) {
   if (fore) for (const k of ['stationer', 'strackor'])
     if (n[k].length < fore[k].length * .97) fel.push(`${k}: ${fore[k].length} blev ${n[k].length}`);
   p.LINJER.forEach(l => {
+    const utan = l.via.filter(s => !p.ST[s]);
+    if (utan.length) return fel.push(`${l.namn}: läge saknas för ${utan.join(', ')}`);
     const punkter = l.via.map(s => p.ST[s]), b = p.langsRalsen(punkter), nu = langd(p, b);
     const raka = b.filter(x => String(x.id).startsWith('rak')).length;
     if (raka) fel.push(`${l.namn}: ${raka} sträckor saknar räls`);
@@ -43,7 +45,7 @@ async function hamta(url, val) {
 }
 
 // Vad bolaget på kartan heter i Trafikverkets data. Bolag som inte står här (Regionaltåg) får köras av vem som helst.
-const HETER = { 'SJ': /^SJ/, 'VR': /^VR/, 'Öresundståg': /^Öresundståg/, 'Mälartåg': /^Mälartåg/, 'Västtrafik': /Västtåg|Västtrafik|Vänertåg/i, 'Nattåg': /nattåg/i };
+const HETER = { 'SJ': /^SJ/, 'VR': /^VR/, 'Öresundståg': /^Öresundståg/, 'Mälartåg': /^Mälartåg/, 'Västtrafik': /Västtåg|Västtrafik|Vänertåg/i, 'Krösatåg': /^Krösatåg/, 'Nattåg': /nattåg/i };
 
 async function stopp() {
   const p = await karta(path.join(STATIC, 'rals.json')), ut = [], enc = encodeURIComponent;
