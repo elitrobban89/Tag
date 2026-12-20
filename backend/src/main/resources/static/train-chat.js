@@ -60,6 +60,14 @@
     return (snabb ? "Snabbast i hela listan: " + snabb + "\n" : "") + (billig ? "Billigast i hela listan: " + billig + "\n" : "");
   }
 
+  /** " — byte i Malmö C 30 min": utan den gissade modellen vilka avgångar som har längre byte. */
+  function tcByten(d) {
+    if (!d.transfers) return " — inget byte";
+    var ben = window.mptForlopp && window.mptForlopp.ben(d, "", "", "2026-01-01", "");
+    if (!ben) return d.transferStation ? " — byte i " + d.transferStation : "";
+    return " — byte i " + ben.slice(0, -1).map(function (x, i) { return x.till + " " + window.mptForlopp.bytestid(ben, i); }).join(" och ");
+  }
+
   function buildDepartureContext(data) {
     if (!data || !data.departures || data.departures.length === 0) return null;
     var lines = ["Sökresultat: " + data.fromName + " → " + data.toName + ", " + data.date +
@@ -69,7 +77,7 @@
       var seats = d.seatsLeft > 0 ? d.seatsLeft + " platser kvar" : "inga MiniPris-platser";
       var price = d.price || "okänt pris";
       var time  = d.travelMinutes ? tcRestid(d.travelMinutes) : "";
-      lines.push((i + 1) + ". " + d.departureTime + " (" + (d.operator || "okänd operatör") + ") — " + price + " — " + seats + (time ? " — restid " + time : ""));
+      lines.push((i + 1) + ". " + d.departureTime + " (" + (d.operator || "okänd operatör") + ") — " + price + " — " + seats + (time ? " — restid " + time : "") + tcByten(d));
     });
     if (data.returnDepartures && data.returnDepartures.length > 0) {
       lines.push("\nReturavgångar: " + data.toName + " → " + data.fromName + ", " + data.returnDate);
@@ -77,7 +85,7 @@
         if (d.canceled) return;
         var seats = d.seatsLeft > 0 ? d.seatsLeft + " platser kvar" : "inga MiniPris-platser";
         var price = d.price || "okänt pris";
-        lines.push((i + 1) + ". " + d.departureTime + " (" + (d.operator || "") + ") — " + price + " — " + seats);
+        lines.push((i + 1) + ". " + d.departureTime + " (" + (d.operator || "") + ") — " + price + " — " + seats + tcByten(d));
       });
     }
     return lines.join("\n");

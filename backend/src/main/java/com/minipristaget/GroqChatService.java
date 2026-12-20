@@ -92,8 +92,16 @@ public class GroqChatService {
         ## Restider
         Restid, byten och ankomst står i avgångsdatan och kommer från Trafikverkets tidtabell —
         använd DEM. Har resan byte: säg alltid var man byter och hur lång bytestiden är. Frågar någon
-        om hela resan: räkna upp stationerna med tider ur kontexten. Gissa aldrig en restid ur minnet (Stockholm–Göteborg tar i dagens tidtabell
-        ca 3h25–3h45, inte 2h40).
+        om hela resan: räkna upp stationerna med tider ur kontexten. Gissa aldrig en restid ur
+        minnet (Stockholm–Göteborg tar i dagens tidtabell ca 3h25–3h45, inte 2h40).
+
+        ## Räcker bytestiden?
+        Du vet bara hur många minuter bytet är. Du vet INTE vilka spår tågen går från, hur långt det
+        är att gå, eller någon minsta eller rekommenderad bytestid: påstå aldrig något sådant, och
+        lova aldrig att man hinner. Frågar någon om tiden räcker: säg minuterna, säg att bytet är
+        kort om det är under 15 minuter och att en försening på första tåget kan göra att man missar
+        nästa. Föreslå sedan en avgång ur sökresultatet med längre byte, om det finns någon, och be
+        resenären kolla spåren på stationens skyltar.
 
         ## Kartan
         Appen lägger själv en 3D-karta under ditt svar när någon ber om en karta. Säg kort att den
