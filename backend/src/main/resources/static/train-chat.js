@@ -98,7 +98,8 @@
     return tcChip('251,191,36', '💰', 'Billigast', 'Vilken avgång är billigast?') +
       tcChip('56,189,248', '⚡', 'Snabbast', 'Vilken avgång är snabbast?') +
       tcChip('52,211,153', '🎫', 'Platser kvar', 'Vilka avgångar har MiniPris-platser kvar?') +
-      tcChip('167,139,250', '🤖', 'Ge råd', 'Ge mig råd om vilken avgång jag ska välja');
+      tcChip('167,139,250', '🤖', 'Ge råd', 'Ge mig råd om vilken avgång jag ska välja') +
+      tcChip('45,212,191', '🗺', '3D-karta', 'Visa kartan i 3D');
   }
 
   function initTrainChat() {
@@ -480,18 +481,14 @@
       .tc-routemap{margin-top:8px;max-width:92%;border-radius:12px;overflow:hidden;
         border:1px solid rgba(147,197,253,0.3);background:rgba(8,18,44,0.6);
         box-shadow:0 6px 20px -8px rgba(0,0,0,0.6);}
-      .tc-routemap-karta{height:170px;background:#1b1d22;}
+      .tc-routemap-karta{height:210px;background:#0b1526;}
       .tc-routemap-cap{padding:6px 10px;font-size:11px;font-weight:700;color:#dbeafe;
         border-top:1px solid rgba(147,197,253,0.18);}
-      .tc-routemap .leaflet-control-attribution{font-size:8px;}
       /* Stoppen längs vägen, under kartan: en rad per station med tid, rullbar när de är många */
       .tc-routemap-stopp{padding:4px 10px 8px;font-size:11px;line-height:1.5;color:rgba(219,234,254,.82);max-height:120px;overflow-y:auto;}
       .tc-routemap-stopp summary{cursor:pointer;font-weight:700;color:#bfdbfe;padding:2px 0;}
       .tc-routemap-stopp ol{margin:4px 0 0;padding-left:18px;}
       .tc-routemap-stopp li b{font-variant-numeric:tabular-nums;color:#fff;font-weight:600;margin-right:6px;}
-      .leaflet-tooltip.tc-rm-tip{background:rgba(8,18,44,0.88);color:#fff;border:1px solid rgba(147,197,253,0.4);
-        border-radius:6px;font-size:10.5px;font-weight:700;padding:1px 6px;box-shadow:none;}
-      .leaflet-tooltip.tc-rm-tip::before{display:none;}
       .tc-followup-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
       .tc-followup-chip{background:linear-gradient(145deg,rgba(96,165,250,.16),rgba(96,165,250,.06));border:1px solid rgba(147,197,253,.32);color:#dbeafe;font-size:11px;font-weight:600;padding:4px 11px;border-radius:20px;cursor:pointer;transition:all .15s;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);}
       .tc-followup-chip:hover{background:linear-gradient(145deg,rgba(96,165,250,.32),rgba(96,165,250,.14));border-color:rgba(147,197,253,.6);color:#fff;transform:translateY(-1px);}
@@ -592,43 +589,45 @@
          Appen ligger i en 850 px hög iframe på elitrobban.se. Med bottom:24px hamnade knappen
          i iframens underkant — under vikkanten på en laptop, så ingen såg den när de kom in.
          Nu sitter den under sidhuvudet vid högerkanten, och panelen fäller ut NEDÅT från den. */
+      .tc-fab-wrap,.tc-panel,.tc-search-chip{margin-top:var(--luft,0px);}
       .tc-fab-wrap{top:104px;bottom:auto;right:18px;}
-      .tc-panel{top:196px;bottom:auto;max-height:min(540px, calc(100vh - 212px));max-height:min(540px, calc(100dvh - 212px));}
+      .tc-panel{top:196px;bottom:auto;max-height:min(540px, calc(100vh - 212px - var(--luft,0px)));max-height:min(540px, calc(100dvh - 212px - var(--luft,0px)));}
       .tc-chat-hej{bottom:auto;top:30px;border-radius:15px 4px 15px 15px;transform-origin:100% 0;}
       .tc-search-chip{bottom:auto;top:196px;}
       @media(max-width:640px){
         .tc-fab-wrap{top:92px;right:12px;bottom:auto;}
-        .tc-panel{top:170px;bottom:auto;max-height:min(440px, calc(100dvh - 184px));}
+        .tc-panel{top:170px;bottom:auto;max-height:min(440px, calc(100dvh - 184px - var(--luft,0px)));}
         .tc-chat-hej{bottom:auto;top:64px;right:0;}
         .tc-search-chip{top:170px;bottom:auto;}
       }
-      @media(max-width:900px) and (max-height:480px){ .tc-panel{top:140px;bottom:auto;max-height:calc(100dvh - 150px);} }
-      body.tc-chat-max .tc-panel{max-height:calc(100vh - 212px);max-height:calc(100dvh - 212px);}
+      @media(max-width:900px) and (max-height:480px){ .tc-panel{top:140px;bottom:auto;max-height:calc(100dvh - 150px - var(--luft,0px));} }
+      body.tc-chat-max .tc-panel{max-height:calc(100vh - 212px - var(--luft,0px));max-height:calc(100dvh - 212px - var(--luft,0px));}
       @media(max-width:640px),(max-height:480px){ body.tc-chat-max .tc-panel{top:8px;bottom:8px;max-height:none;} }
       /* Smalare än appkortet (900 px + luft): då finns ingen plats bredvid kortet, och knappen
          låg över Från-fältet och GPS-knappen. Den flyttar in i sidhuvudets högra hörn, som får
          lika mycket extra luft till höger — bokningsknappen och Groq-brickan flyttar in av sig
          själva eftersom huvudet är en flexrad. Etiketten ryms inte där och döljs. */
       @media(max-width:979px){
-        #app-header{padding-right:76px !important;}
-        .tc-fab-wrap{top:17px;right:max(12px, calc(50vw - 450px + 12px));}
+        #app-header,.res-header{padding-right:76px !important;}
+        .tc-fab-wrap{top:17px;right:max(22px, calc(50vw - 450px + 12px));}
         .tc-fab-label{display:none;}
         .tc-fab{width:48px;height:48px;border-radius:15px;}
         .tc-fab svg{width:42px;height:29px;}
-        .tc-chat-hej{top:58px;right:0;}
-        .tc-panel{top:80px;max-height:min(540px, calc(100dvh - 96px));}
+        .tc-chat-hej{top:0;right:60px;}                /* över sidhuvudet, aldrig över sökfälten */
+        .tc-panel{top:80px;max-height:min(540px, calc(100dvh - 96px - var(--luft,0px)));}
         .tc-search-chip{top:80px;}
       }
       @media(max-width:540px){
-        #app-header{padding-right:62px !important;}
-        .tc-fab-wrap{top:12px;right:10px;}
+        #app-header,.res-header{padding-right:62px !important;}
+        .tc-fab-wrap{top:12px;right:20px;}
         .tc-fab{width:42px;height:42px;border-radius:13px;}
         .tc-fab svg{width:38px;height:27px;}
         .tc-spark{font-size:10px;}
-        .tc-chat-hej{top:52px;}
-        .tc-panel{top:70px;max-height:min(440px, calc(100dvh - 84px));}
+        .tc-chat-hej{top:-4px;right:52px;max-width:min(270px,calc(100vw - 92px));}
+        .tc-panel{top:70px;max-height:min(440px, calc(100dvh - 84px - var(--luft,0px)));}
         .tc-search-chip{top:70px;}
       }
+      @media(min-width:1340px){ .tc-chat-hej{top:96px;right:-6px;max-width:196px;border-radius:15px 4px 15px 15px;} }   /* under knappen, bredvid appen */
       @media (prefers-reduced-motion:reduce){ .tc-hjul,.tc-fab svg,.tc-fab-ring{animation:none;} .tc-gnista{animation:none;opacity:.8;} }
     `;
     document.head.appendChild(style);
@@ -712,7 +711,7 @@
           <span class="tc-wave"></span>
           <span class="tc-wave"></span>
         </div>
-        <div class="tc-chat-hej">👋 Hej! Fråga mig om avgångar, platser och priser.</div>
+        <div class="tc-chat-hej">👋 Hej! Jag kan biljetter, avgångar, priser och platser. Fråga mig!</div>
       </div>
       <div class="tc-panel" id="tc-panel">
         <div class="tc-header">
@@ -774,7 +773,6 @@
       tcLugnaAssistenten();
       updateContextBar();
       document.getElementById("tc-input").focus();
-      tcKartorOmrakna();
     }
   }
 
@@ -846,7 +844,6 @@
     tcUpdateExpandBtn();
     var msgs = document.getElementById("tc-messages");
     if (msgs) msgs.scrollTop = msgs.scrollHeight;
-    tcKartorOmrakna();
   }
 
   function updateContextBar() {
@@ -881,6 +878,8 @@
       kredit: 'Foto: G och J, Wikimedia Commons, CC BY 4.0' },
     { keys: ['x74', 'mtrx'],               src: '/images/train-vy.jpg',           alt: 'MTRX X74' },
     { keys: ['öresundståg', 'x31'],        src: '/images/train-oresundstag.jpg',  alt: 'Öresundståg X31' },
+    { keys: ['krösatåg'],                  src: '/images/train-krosatag-x11.jpg', alt: 'Krösatåg X11', kredit: 'Foto: Pellesvensson, Wikimedia Commons' },
+    { keys: ['itino', 'y31'],              src: '/images/train-krosatag-itino.jpg', alt: 'Krösatåg Itino', kredit: 'Foto: Rasmus 28, Wikimedia Commons, CC BY-SA 4.0 (beskuren)' },
     { keys: ['snälltåget', 'snälltåg'],    src: '/images/train-sj-fast.png',     alt: 'Snälltåget' },
     { keys: ['mtr express'],               src: '/images/train-sj-fast.png',     alt: 'MTR Express' },
     { keys: ['x61', 'västtåg', 'västtrafik'], src: '/images/train-sj-regional.png', alt: 'Västtåg X61' },
@@ -1013,17 +1012,16 @@
 
   // ── Resekartan i chatten ──────────────────────────────────────────────────────
   // Den valda resan ritad på en liten karta under chattens beskrivning av avgången:
-  // start (grön), byte (gul) och mål (röd). Linjen följer rälsens verkliga
+  // start (grön), byte (gul) och mål (röd), i 3D som linjekartan (mptRuttkarta). Linjen följer rälsens verkliga
   // dragning (rals.json, se linjekarta.js). Koordinaterna hämtas från servern
   // (/api/station-coords), så kartan fungerar för alla stationer, inte bara linjekartans.
-  var _tcKartor = [];
 
   // tag = { train, date, onStopp } för ett direkttåg: då hämtas tågets VERKLIGA stopp
   // (/api/train-stops) och ritas ut längs vägen. Saknas det, eller svarar inte källan, ritas
   // som förut bara start, byten och mål.
   function tcAppendRouteMap(outer, stopp, tag) {
     stopp = stopp.filter(Boolean);
-    if (!outer || stopp.length < 2 || !window.mptLaddaLeaflet) return;
+    if (!outer || stopp.length < 2 || !window.mptRuttkarta) return;
     var box = document.createElement("div");
     box.className = "tc-routemap";
     box.innerHTML = '<div class="tc-routemap-karta"></div>' +
@@ -1032,12 +1030,14 @@
     var el = box.querySelector(".tc-routemap-karta");
     var cap = box.querySelector(".tc-routemap-cap");
 
+    // Utan 3D-stöd i webbläsaren står resan och stoppen kvar som text
+    function rita(pts, verkligaStopp) { window.mptRuttkarta(el, pts, verkligaStopp, function () { el.remove(); }); }
     function reserv() {
       fetch('/api/station-coords?names=' + encodeURIComponent(stopp.join('|')))
         .then(function (r) { return r.json(); })
         .then(function (pts) {
           if (!pts || pts.length < 2) { box.remove(); return; }
-          tcLaddaKarta(function () { tcRitaRuttkarta(el, pts, false); });
+          rita(pts, false);
         })
         .catch(function () { box.remove(); });
     }
@@ -1063,52 +1063,19 @@
         }).join('') + '</ol>';
         box.appendChild(lista);
         if (tag.onStopp) tag.onStopp(pts);
-        tcLaddaKarta(function () { tcRitaRuttkarta(el, pts, true); });
+        rita(pts, true);
       })
       .catch(reserv);
   }
 
-  function tcLaddaKarta(klar) {
-    window.mptLaddaLeaflet(function () { window.mptLaddaRals(klar); });
-  }
-
-  function tcRitaRuttkarta(el, pts, verkligaStopp) {
-    var karta = L.map(el, { zoomControl: false, scrollWheelZoom: false, attributionControl: true,
-                            zoomSnap: 0.25, doubleClickZoom: false });
-    if (window.mptKartbilder) window.mptKartbilder(karta);
-    var linje = window.mptLangsRalsen(pts.map(function (p) { return [p.lat, p.lon]; }));
-    L.polyline(linje, { color: '#60a5fa', weight: 9, opacity: .25, lineCap: 'round' }).addTo(karta);
-    L.polyline(linje, { color: '#93c5fd', weight: 4, opacity: .95, lineCap: 'round' }).addTo(karta);
-    pts.forEach(function (p, i) {
-      var sist = i === pts.length - 1, forst = i === 0;
-      // Mellanstationerna på ett direkttåg: små prickar, namn och tid när man pekar på dem.
-      // Tjugo permanenta etiketter hade täckt hela kartan.
-      if (verkligaStopp && !forst && !sist) {
-        L.circleMarker([p.lat, p.lon], { radius: 3.5, color: '#fff', weight: 1.2, fillOpacity: 1, fillColor: '#93c5fd' })
-          .bindTooltip(p.name + (p.ank || p.avg ? ' · ' + (p.ank || p.avg) : ''), { direction: 'top', className: 'tc-rm-tip' })
-          .addTo(karta);
-        return;
-      }
-      L.circleMarker([p.lat, p.lon], {
-        radius: forst || sist ? 7 : 6, color: '#fff', weight: 2, fillOpacity: 1,
-        fillColor: forst ? '#34d399' : sist ? '#f87171' : '#fbbf24'
-      }).bindTooltip(p.name, { permanent: true, direction: 'auto',
-                               className: 'tc-rm-tip', offset: [0, 0] }).addTo(karta);
-    });
-    var granser = L.latLngBounds(linje);
-    karta.fitBounds(granser, { paddingTopLeft: [70, 26], paddingBottomRight: [70, 26] });
-    _tcKartor.push({ karta: karta, granser: granser });
-  }
-
-  // Kartan ritas ofta medan panelen är dold (mobil) — då är dess storlek 0. Räkna om när
-  // panelen öppnas eller byter storlek.
-  function tcKartorOmrakna() {
-    setTimeout(function () {
-      _tcKartor.forEach(function (k) {
-        k.karta.invalidateSize();
-        k.karta.fitBounds(k.granser, { paddingTopLeft: [70, 26], paddingBottomRight: [70, 26] });
-      });
-    }, 90);
+  // Någon ber om en karta: den valda resan, annars den sökta, och alltid knappen till hela linjekartan.
+  function tcMaybeAppendMap(message, outer) {
+    if (!/kart(a|an|or|bild)\b|\b3d\b|linjenät/i.test(message) || !outer || !window.mptLinjeknapp) return;
+    var sokt = window._trainSearchData, forsta = sokt && (sokt.departures || []).filter(function (d) { return !d.transfers; })[0];
+    if (_focusedDep) tcAppendRouteMap(outer, [_focusedDep.fromName, _focusedDep.toName], _focusedTag);
+    else if (sokt && sokt.fromName && sokt.toName)
+      tcAppendRouteMap(outer, [sokt.fromName, sokt.toName], forsta && { train: forsta.trainId, date: sokt.date });
+    outer.appendChild(window.mptLinjeknapp());
   }
 
   function tcEsc(s) {
@@ -1160,6 +1127,16 @@
   async function tcSendMessage(message) {
     document.getElementById("tc-quick").classList.add("tc-quick-off");
     tcAppendUser(message);
+
+    // En ren kartfråga behöver inget AI-svar
+    if (/^\s*(kan du |får jag |jag vill )?(visa|öppna|se)\b.{0,40}(kart|linjenät|3d)\S*\s*[?!.]?\s*$/i.test(message)) {
+      var kartsvar = "Här är kartan i 3D. Vrid och luta den med två fingrar eller höger musknapp.";
+      trainChatHistory.push({ role: "user", content: message }, { role: "assistant", content: kartsvar });
+      tcSaveChatHistory();
+      tcMaybeAppendMap(message, tcAppendBot(kartsvar, false));
+      document.getElementById("tc-messages").scrollTop = 1e6;
+      return;
+    }
 
     var msgsEl = document.getElementById("tc-messages");
     var typingDiv = document.createElement("div");
@@ -1227,6 +1204,7 @@
         tcInjectTrainImages(fbReply, fbOuter);
         tcMaybeAppendSketch(message, sketchLayout, fbOuter);
         tcMaybeAppendSeatButtons(message, fbOuter);
+        tcMaybeAppendMap(message, fbOuter);
         tcAddFollowupChips(fbReply, fbOuter);
       } catch(_) { tcAppendBot("Kunde inte nå assistenten.", false); }
       return;
@@ -1285,6 +1263,7 @@
     tcHighlightDepartures(fullText);
     tcMaybeAppendSketch(message, sketchLayout, outer);
     tcMaybeAppendSeatButtons(message, outer);
+    tcMaybeAppendMap(message, outer);
     tcAddFeedback(outer);
     tcAddFollowupChips(fullText, outer);
     msgsEl.scrollTop = msgsEl.scrollHeight;
@@ -1297,7 +1276,7 @@
      Layout-id kommer från den avgång användaren fokuserat, annars från platskartan
      om den är öppen. Skissen ritas ur serverns /api/train-layout — samma källa som
      platskartan och AI:ns prompt, så bild och svar kan inte säga olika saker. */
-  var _focusedLayout = '';
+  var _focusedLayout = '', _focusedTag = null;
   var _tcLayoutCache = {};
 
   function tcLayoutId() {
@@ -1495,6 +1474,7 @@
       introBubbla.appendChild(bw);
     }
     var fokus = _focusedDep;
+    _focusedTag = bytesstopp.length ? null : { train: trainId, date: date };
     tcAppendRouteMap(introBubbla, [fromName].concat(bytesstopp, [toName]), bytesstopp.length ? null : {
       train: trainId, date: date,
       // Stoppen till AI:n, så att den kan svara på 'stannar tåget i Skövde?'. Vakten: har

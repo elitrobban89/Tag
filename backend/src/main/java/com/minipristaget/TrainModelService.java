@@ -161,6 +161,7 @@ public class TrainModelService {
         }
 
         TrainModelInfo produkt = fromProduct(dep.getProductInformation(), dep.getTypeOfTraffic());
+        if (produkt == KROSATAG && arDieselbana(from, to)) return KROSATAG_DIESEL;
         if (produkt != null) return produkt;
 
         return getModel(dep.getOperator(), dep.getDestination(), dep.getProductInformation());
@@ -187,7 +188,22 @@ public class TrainModelService {
     static final TrainModelInfo PAGATAG_EXP = new TrainModelInfo("Pågatåg Express X61", "#7c3aed", 120,
         "Snabbare Pågatåg med färre stopp", "/images/train-oresundstag.jpg", false, "none");
     static final TrainModelInfo KROSATAG = new TrainModelInfo("Krösatåg", "#f59e0b", 105,
-        "Regionaltåg i Småland", "/images/train-sj-regional.png", false, "none");
+        "Elmotorvagn, oftast X11", "/images/train-krosatag-x11.jpg", false, "none");
+    static final TrainModelInfo KROSATAG_DIESEL = new TrainModelInfo("Krösatåg", "#f59e0b", 90,
+        "Dieselmotorvagn, oftast Itino (Y31/Y32)", "/images/train-krosatag-itino.jpg", false, "none");
+
+    /**
+     * Stationer på Krösatågens banor utan kontaktledning: Halmstad–Värnamo–Nässjö/Jönköping,
+     * Nässjö–Eksjö–Hultsfred, Nässjö–Vetlanda och Linköping–Kalmar/Västervik. Börjar eller slutar
+     * tåget där är det en dieselmotorvagn. De nya eltågen (CAF Civity) väntas i trafik 2027.
+     */
+    private static final List<String> KROSATAG_DIESELBANOR = List.of("halmstad", "värnamo", "vaggeryd",
+        "eksjö", "hultsfred", "vetlanda", "linköping", "västervik", "vimmerby", "oskarshamn");
+
+    static boolean arDieselbana(String fran, String till) {
+        String s = (fran + " " + till).toLowerCase(java.util.Locale.ROOT);
+        return KROSATAG_DIESELBANOR.stream().anyMatch(s::contains);
+    }
     static final TrainModelInfo VASTTAG = new TrainModelInfo("Västtåg", "#0ea5e9", 110,
         "Regionaltåg i Västra Götaland", "/images/train-sj-regional.png", false, "none");
     static final TrainModelInfo GBG_PENDEL = new TrainModelInfo("Västtågen pendeltåg", "#0ea5e9", 70,

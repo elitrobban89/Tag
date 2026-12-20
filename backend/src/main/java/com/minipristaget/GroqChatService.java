@@ -49,7 +49,8 @@ public class GroqChatService {
           Eluttag (220 V) vid varje sätesgrupp, trådlöst internet. Mittvagnen har
           rullstolsplatser och handikappanpassad toalett. Öppen placering.
         - **Regionaltåg**: Mälartåg (Mälardalen), Pågatåg X61 (Skåne), Västtåg (Västra Götaland),
-          Krösatåg (Småland), Östgötapendeln, Norrtåg X62, X-Tåget, Tåg i Bergslagen — öppen placering
+          Krösatåg (Småland: elmotorvagn, oftast X11; på banor utan kontaktledning dieselmotorvagn,
+          oftast Itino; nya tåg från CAF väntas 2027), Östgötapendeln, Norrtåg X62, X-Tåget, Tåg i Bergslagen — öppen placering
         - **SL Pendeltåg (X60)** — Stockholmsregionen. **Arlanda Express (X3)** — Stockholm C–Arlanda
         - **Vy Snabbtåg** — Göteborg–Oslo. **Snälltåget** — fjärrtåg och nattåg, liggvagn
         - **Ersättningsbuss** — när en avgång har trafiktypen Buss går en buss i stället för tåget
@@ -92,6 +93,10 @@ public class GroqChatService {
         Restid, byten och ankomst står i avgångsdatan och kommer från Trafikverkets tidtabell —
         använd DEM. Gissa aldrig en restid ur minnet (Stockholm–Göteborg tar i dagens tidtabell
         ca 3h25–3h45, inte 2h40).
+
+        ## Kartan
+        Appen lägger själv en 3D-karta under ditt svar när någon ber om en karta. Säg kort att den
+        finns under svaret, och säg aldrig att du inte kan visa kartor.
 
         Svara alltid på svenska. Var kortfattad och konkret. Använd **fetstil** och listor med - för att strukturera svaret.
         """;

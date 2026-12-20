@@ -23,6 +23,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RALS: backend/src/main/resources/static/rals.json
+      BILD: backend/src/main/resources/static/linjer.svg
     steps:
       - uses: actions/checkout@v4
 
@@ -50,7 +51,8 @@ jobs:
           if git diff --quiet -- "$RALS"; then echo "Inga ändringar i rälsen"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "Rälsnätet uppdaterat ur OpenStreetMap" -- "$RALS"
+          node karta/bygg-bild.js   # bilden på knappen Våra linjer
+          git commit -q -m "Rälsnätet uppdaterat ur OpenStreetMap" -- "$RALS" "$BILD"
           git pull -q --rebase origin main
           git push origin HEAD:main
 

@@ -289,31 +289,18 @@
     return ut;
   }
 
-  // Leaflet används av chattens resekarta (train-chat.js)
-  function laddaLeaflet(klar) {
-    if (window.L) return klar();
-    var css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
-    document.head.appendChild(css);
-    var js = document.createElement('script');
-    js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
-    js.onload = klar;
-    document.head.appendChild(js);
-  }
-
   // ── 3D-kartan (MapLibre GL) ───────────────────────────────────────────────────
   // Linjerna ritas som upphöjda band: en skugga på marken, en mörk kant i flera lager och en ljus
   // ovansida, alla förskjutna några pixlar uppåt på skärmen. Därför är de lika tydliga i alla zoomlägen.
   var MAPLIBRE = 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.0/dist/maplibre-gl', ml = null, ruta3d = null, vald = [];
   var HOJD = 5, LAGER = ['skugga', 'kant0', 'kant1', 'kant2', 'kant3', 'topp', 'glans'];
 
-  function laddaKarta(klar) {
+  function laddaKarta(klar, fel) {
     if (ml) return klar();
     var css = document.createElement('link');
     css.rel = 'stylesheet'; css.href = MAPLIBRE + '.css';
     document.head.appendChild(css);
-    import(MAPLIBRE + '.mjs').then(function (m) { ml = m; klar(); }).catch(kartfel);
+    import(MAPLIBRE + '.mjs').then(function (m) { ml = m; klar(); }).catch(fel);
   }
   function kartfel() {
     document.getElementById('lk-karta').innerHTML = '<div class="lk-fel">Kartan kunde inte laddas just nu. Sökningen fungerar som vanligt.</div>';
@@ -356,12 +343,12 @@
     karta.getSource('lk-band').setData(band());
     karta.getSource('lk-vald').setData(vald.length ? band(vald) : { type: 'FeatureCollection', features: [] });
     // En vald linje lyser medan de andra tonas ned
-    LAGER.forEach(function (n) { karta.setPaintProperty('lk-band-' + n, 'line-opacity', synlighet(n) * (vald.length ? .22 : 1)); });
+    LAGER.forEach(function (n) { karta.setPaintProperty('lk-band-' + n, 'line-opacity', synlighet(n) * (vald.length || resa.till ? .22 : 1)); });
   }
   function synlighet(n) { return n === 'skugga' ? .55 : n === 'glans' ? .5 : 1; }
   function perZoom(v) { return ['interpolate', ['linear'], ['zoom'], 4, v(2.4), 5.5, v(3.6), 8, v(5.6), 11, v(8)]; }
 
-  function laggLager(kalla) {
+  function laggLager(karta, kalla) {
     karta.addSource(kalla, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: .6 });
     LAGER.forEach(function (n) {
       var steg = /^kant/.test(n) ? +n.slice(4) * HOJD / 4 : n === 'skugga' ? -3 : HOJD;
@@ -418,39 +405,144 @@
     ruta3d.on('close', function () { valj([]); });
   }
 
-  function visaStation(namn) {
-    var el = oppnaRuta([ST[namn][1], ST[namn][0]], '<div class="lk-pop"><b>' + namn + '</b><button type="button" data-falt="from">Res härifrån</button><button type="button" data-falt="to">Res hit</button></div>');
-    el.querySelectorAll('button[data-falt]').forEach(function (b) {
-      b.onclick = function () {
-        document.getElementById(b.dataset.falt).value = namn;
-        stang();
-        var andra = document.getElementById(b.dataset.falt === 'from' ? 'to' : 'from');
-        if (!andra.value) andra.focus();
-      };
-    });
+  // ── Välj resa på kartan: första stationen blir Från, den andra Till ──
+  var resa = {}, uppdateraNamn = function () {};
+  function valjStation(namn) {
+    if (!resa.fran || resa.till) resa = { fran: namn };
+    else if (namn === resa.fran) resa = {};
+    else resa.till = namn;
+    visaResa();
+  }
+  function visaResa() {
+    if (ruta3d) ruta3d.remove();
+    var rad = document.getElementById('lk-resa'), klar = resa.fran && resa.till;
+    var namn = function (n, f) { return '<b><i style="background:' + f + '"></i>' + n.replace(/ C$/, '') + '</b>'; };
+    rad.innerHTML = '<span>' + (klar ? namn(resa.fran, '#34d399') + ' → ' + namn(resa.till, '#f87171')
+        : resa.fran ? namn(resa.fran, '#34d399') + ' → tryck på stationen du ska till' : 'Välj resa: tryck på stationen du reser från') + '</span>' +
+      (klar ? '<button type="button" data-g="byt" aria-label="Byt håll">⇄</button>' : '') + (resa.fran ? '<button type="button" data-g="rensa">Rensa</button>' : '') +
+      (klar ? '<button type="button" data-g="sok" class="lk-sok">Visa avgångar</button>' : '');
+    rad.classList.toggle('klar', !!klar);
+    if (resa.fran) document.getElementById('from').value = resa.fran;               // fälten i sökningen följer med direkt
+    if (klar) document.getElementById('to').value = resa.till;
+
+    var vag = [];
+    if (klar) langsRalsen([ST[resa.fran], ST[resa.till]]).forEach(function (x) { x.p.forEach(function (q) { vag.push([q[1], q[0]]); }); });
+    if (karta.getSource('lk-resa')) karta.getSource('lk-resa').setData({ type: 'FeatureCollection', features: klar ? [{ type: 'Feature', properties: { f: '#ffffff', m: '#4b6ea8', o: 0 }, geometry: { type: 'LineString', coordinates: vag } }] : [] });
+    laggLinjer(); uppdateraNamn();
+    if (!klar) return;
+    var c = karta.getCenter(), z = karta.getZoom();                                 // räkna ut målet, och glid sedan dit
+    visaAllt(karta, vag.filter(function (p, i) { return i % 8 === 0 || i === vag.length - 1; }), 170, 130);
+    var mal = { center: karta.getCenter(), zoom: karta.getZoom(), duration: 900 };
+    karta.jumpTo({ center: c, zoom: z }); karta.easeTo(mal);
+  }
+  function resaKlick(e) {
+    var g = e.target.dataset.g;
+    if (g === 'byt') { resa = { fran: resa.till, till: resa.fran }; visaResa(); }
+    if (g === 'rensa') { resa = {}; visaResa(); }
+    if (g === 'sok') { stang(); document.getElementById('search-form').requestSubmit(); }
   }
 
-  /** Zoomar så att alla stationer syns. fitBounds räknar på en platt karta och klipper en lutad. */
-  function visaAllt() {
-    var r = karta.getContainer(), b = r.clientWidth, h = r.clientHeight, plats = Object.keys(ST).map(function (n) { return [ST[n][1], ST[n][0]]; });
+  /** Zoomar så att alla platser [lon, lat] syns. fitBounds räknar på en platt karta och klipper en lutad. */
+  function visaAllt(karta, plats, luftX, luftY) {
+    var r = karta.getContainer(), b = r.clientWidth, h = r.clientHeight;
+    if (b < 60 || h < 60) return;                                                   // dold panel
     for (var i = 0; i < 8; i++) {
       var x = [], y = [];
       plats.forEach(function (p) { var q = karta.project(p); x.push(q.x); y.push(q.y); });
       var x0 = Math.min.apply(0, x), x1 = Math.max.apply(0, x), y0 = Math.min.apply(0, y), y1 = Math.max.apply(0, y);
       var mitt = karta.unproject([(x0 + x1) / 2 + 22, (y0 + y1) / 2]);             // plats för namnen till höger
-      karta.jumpTo({ center: mitt, zoom: karta.getZoom() + .8 * Math.log2(Math.min((b - 90) / (x1 - x0), (h - 60) / (y1 - y0))) });
+      karta.jumpTo({ center: mitt, zoom: karta.getZoom() + .8 * Math.log2(Math.min((b - luftX) / (x1 - x0 || 1), (h - luftY) / (y1 - y0 || 1))) });
     }
   }
 
-  function byggKarta(klar) {
-    karta = new ml.Map({
-      container: 'lk-karta', center: [16.5, 62], zoom: 4, pitch: 48, maxPitch: 65, minZoom: 3, maxZoom: 13, attributionControl: { compact: true },
+  /** Den mörka kartan som både linjekartan och chattens resekarta bygger på. */
+  function grundkarta(val) {
+    var bas = {
+      center: [16.5, 62], zoom: 4, pitch: 48, maxPitch: 65, minZoom: 3, maxZoom: 13, attributionControl: { compact: true },
       style: { version: 8, sources: { mark: { type: 'raster', tileSize: 256, maxzoom: 12,
           tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],
           attribution: 'Karta &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap' } },
         layers: [{ id: 'botten', type: 'background', paint: { 'background-color': '#0b1526' } },
           { id: 'mark', type: 'raster', source: 'mark', paint: { 'raster-opacity': .72, 'raster-contrast': .25 } }] }
+    };
+    for (var n in val) bas[n] = val[n];
+    var k = new ml.Map(bas);
+    k.on('load', function () {
+      var info = k.getContainer().querySelector('.maplibregl-compact-show');         // källorna ligger kvar bakom i-knappen
+      if (info) { info.classList.remove('maplibregl-compact-show'); info.removeAttribute('open'); }
     });
+    return k;
+  }
+
+  // ── Chattens resekarta: en enda resa i samma 3D-stil ──
+  var ruttkartor = [];
+  /** pts = [{ name, lat, lon, ank, avg }]. verkligaStopp: allt mellan första och sista är vanliga uppehåll, annars byten. */
+  function ruttkarta(el, pts, verkligaStopp, fel) {
+    laddaKarta(function () { laddaRals(function () {
+      var k;
+      try {
+        k = grundkarta({ container: el, cooperativeGestures: true, canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true },
+          locale: { 'CooperativeGesturesHandler.WindowsHelpText': 'Håll ned Ctrl och rulla för att zooma', 'CooperativeGesturesHandler.MacHelpText': 'Håll ned ⌘ och rulla för att zooma',
+            'CooperativeGesturesHandler.MobileHelpText': 'Använd två fingrar för att flytta kartan' } });
+      } catch (e) { return fel(); }                                                 // ingen WebGL
+      var linje = [], roll = function (i) { return i === 0 ? '#34d399' : i === pts.length - 1 ? '#f87171' : verkligaStopp ? '#93c5fd' : '#fbbf24'; };
+      langsRalsen(pts.map(function (p) { return [p.lat, p.lon]; })).forEach(function (b) { b.p.forEach(function (q) { linje.push([q[1], q[0]]); }); });
+      var glest = linje.filter(function (p, i) { return i % Math.ceil(linje.length / 150) === 0; }).concat([linje[linje.length - 1]]);
+      function passa() { visaAllt(k, glest, 130, 84); }
+      passa(); k.on('resize', passa);
+
+      k.on('load', function () {
+        laggLager(k, 'rutt');
+        k.getSource('rutt').setData({ type: 'Feature', properties: { f: '#5cb8ff', m: '#1d4f8f', o: 0 }, geometry: { type: 'LineString', coordinates: linje } });
+        k.addSource('stopp', { type: 'geojson', data: { type: 'FeatureCollection', features: pts.map(function (p, i) {
+          var stor = !verkligaStopp || i === 0 || i === pts.length - 1;
+          return { type: 'Feature', properties: { f: roll(i), r: stor ? 8 : 4, text: p.name + (p.avg || p.ank ? ' · ' + (p.avg || p.ank) : '') }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } };
+        }) } });
+        [[0, '#33456b'], [2, '#33456b'], [4, '#5f77a6'], [HOJD + 2, ['get', 'f']]].forEach(function (p, i) {
+          k.addLayer({ id: 'stopp-' + i, type: 'circle', source: 'stopp', paint: { 'circle-radius': ['get', 'r'], 'circle-color': p[1], 'circle-pitch-alignment': 'map',
+            'circle-translate': [0, -p[0]], 'circle-translate-anchor': 'viewport', 'circle-stroke-width': i === 3 ? 1.6 : 0, 'circle-stroke-color': '#fff' } });
+        });
+        k.on('click', 'stopp-3', function (e) {
+          var f = e.features[0], b = document.createElement('b'); b.textContent = f.properties.text;
+          new ml.Popup({ closeButton: false, offset: 12 }).setLngLat(f.geometry.coordinates).setDOMContent(b).addTo(k);
+        });
+        if (!matchMedia('(prefers-reduced-motion:reduce)').matches) rulla(k, glest);
+      });
+      pts.forEach(function (p, i) {
+        if (verkligaStopp && i && i < pts.length - 1) return;                       // tjugo namn hade täckt hela kartan
+        var n = document.createElement('span'); n.className = 'lk-namn lk-nav'; n.textContent = p.name.replace(/ C$/, '');
+        new ml.Marker({ element: n, anchor: 'left', offset: [11, -HOJD] }).setLngLat([p.lon, p.lat]).addTo(k);
+      });
+      ruttkartor.push({ k: k, el: el });
+      if (ruttkartor.length > 3) frys(ruttkartor.shift());
+    }); }, fel);
+  }
+  /** Webbläsaren klarar bara ett visst antal levande 3D-bilder, så äldre kartor i samtalet blir stillbilder. */
+  function frys(gammal) {
+    var kopia = gammal.el.cloneNode(true), bild = document.createElement('img'), duk = kopia.querySelector('canvas');
+    bild.src = gammal.k.getCanvas().toDataURL('image/jpeg', .85); bild.alt = ''; bild.style.cssText = 'width:100%;height:100%;display:block;';
+    duk.replaceWith(bild);
+    gammal.k.remove(); gammal.el.replaceWith(kopia);
+  }
+  /** Ett litet tåg kör resan två gånger. */
+  function rulla(k, vag) {
+    var el = document.createElement('span'), tag = new ml.Marker({ element: el, rotationAlignment: 'viewport', pitchAlignment: 'viewport', offset: [0, -HOJD - 1] }), start = null;
+    el.className = 'lk-tag'; tag.setLngLat(vag[0]).addTo(k);
+    (function bild(t) {
+      if (!el.isConnected) return;
+      if (t) {
+        if (start === null) start = t;
+        var del = (t - start) / 8000;
+        if (del >= 2) return tag.remove();
+        var i = (del % 1) * (vag.length - 1), n = Math.min(Math.floor(i), vag.length - 2), f = i - n, a = vag[n], b = vag[n + 1], p = k.project(a), q = k.project(b);
+        tag.setLngLat([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]).setRotation(Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI);
+      }
+      requestAnimationFrame(bild);
+    })();
+  }
+
+  function byggKarta(klar) {
+    karta = grundkarta({ container: 'lk-karta' });
     karta.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-left');
 
     linjer = LINJER.map(function (l) {
@@ -460,11 +552,9 @@
       'Linköping C', 'Kalmar C', 'Karlskrona C', 'Örebro C', 'Jönköping C', 'Gävle C', 'Växjö', 'Borlänge C', 'Uppsala C', 'Halmstad C', 'Narvik'];
     LINJER.forEach(function (l) { l.via.forEach(function (n) { medLinje[n] = (medLinje[n] || 0) + 1; }); });
 
-    visaAllt();
+    visaAllt(karta, Object.keys(ST).map(function (n) { return [ST[n][1], ST[n][0]]; }), 90, 60);
     karta.on('load', function () {
-      var info = document.querySelector('#lk-karta .maplibregl-compact-show');        // källorna ligger kvar bakom i-knappen
-      if (info) { info.classList.remove('maplibregl-compact-show'); info.removeAttribute('open'); }
-      laggLager('lk-band'); laggLager('lk-vald');
+      laggLager(karta, 'lk-band'); laggLager(karta, 'lk-vald'); laggLager(karta, 'lk-resa');
       // Stationerna är små puckar i samma höjd som banden
       karta.addSource('lk-stn', { type: 'geojson', data: { type: 'FeatureCollection', features: Object.keys(ST).map(function (n) {
         return { type: 'Feature', properties: { namn: n, r: medLinje[n] >= 3 || STAD.indexOf(n) >= 0 ? 1.5 : 1 }, geometry: { type: 'Point', coordinates: [ST[n][1], ST[n][0]] } };
@@ -475,7 +565,10 @@
           'circle-color': p[2], 'circle-pitch-alignment': 'map', 'circle-translate': [0, -p[1]], 'circle-translate-anchor': 'viewport',
           'circle-stroke-width': p[0] === 'd' ? ['interpolate', ['linear'], ['zoom'], 5, .5, 9, 2] : 0, 'circle-stroke-color': '#1d4ed8' } });
       });
-      laggLinjer();
+      // Har man redan fyllt i en resa visas den direkt
+      var f = document.getElementById('from').value.trim(), t = document.getElementById('to').value.trim();
+      if (!resa.fran && ST[f] && ST[t] && f !== t) resa = { fran: f, till: t };
+      visaResa();
     });
 
     // Namnen är vanlig text, så de står rakt upp när kartan lutas. De största städerna först: ett namn som
@@ -483,20 +576,21 @@
     var namnlappar = Object.keys(ST).map(function (namn) {
       var el = document.createElement('button'), i = STAD.indexOf(namn), vikt = i >= 0 ? 100 - i : medLinje[namn] || 0;
       el.type = 'button'; el.className = 'lk-namn' + (vikt >= 3 ? ' lk-nav' : ''); el.textContent = namn.replace(/ C$/, '');
-      el.addEventListener('click', function (e) { e.stopPropagation(); visaStation(namn); });
+      el.addEventListener('click', function (e) { e.stopPropagation(); valjStation(namn); });
       new ml.Marker({ element: el, anchor: 'left', offset: [9, -HOJD] }).setLngLat([ST[namn][1], ST[namn][0]]).addTo(karta);
-      return { el: el, vikt: vikt, plats: [ST[namn][1], ST[namn][0]], bredd: el.textContent.length * 7.6 + 22 };
+      return { el: el, namn: namn, vikt: vikt, plats: [ST[namn][1], ST[namn][0]], bredd: el.textContent.length * 7.6 + 22 };
     }).sort(function (a, b) { return b.vikt - a.vikt; });
     function visaNamn() {
-      var z = karta.getZoom(), tagna = [];
-      namnlappar.forEach(function (n) {
+      var z = karta.getZoom(), tagna = [], arVald = function (n) { return n.namn === resa.fran || n.namn === resa.till; };
+      namnlappar.filter(arVald).concat(namnlappar.filter(function (n) { return !arVald(n); })).forEach(function (n) {
+        n.el.classList.toggle('lk-fran', n.namn === resa.fran); n.el.classList.toggle('lk-till', n.namn === resa.till);
         var p = karta.project(n.plats), r = [p.x, p.y - 11, p.x + n.bredd, p.y + 11];
-        var syns = (n.vikt >= 3 || z >= 6.3) && !tagna.some(function (q) { return r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]; });
+        var syns = arVald(n) || (n.vikt >= 3 || z >= 6.3) && !tagna.some(function (q) { return r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]; });
         if (syns) tagna.push(r);
         n.el.style.display = syns ? '' : 'none';
       });
     }
-    karta.on('moveend', visaNamn); karta.on('resize', visaNamn); visaNamn();
+    karta.on('moveend', visaNamn); karta.on('resize', visaNamn); visaNamn(); uppdateraNamn = visaNamn;
 
     function station(punkt) {
       if (!karta.getLayer('lk-stn-d')) return null;
@@ -505,7 +599,7 @@
     }
     karta.on('click', function (e) {
       var s = station(e.point), l = s ? [] : linjerVid(e.point);
-      if (s) visaStation(s); else if (l.length) visaLinjer(l, e.lngLat);
+      if (s) valjStation(s); else if (l.length) visaLinjer(l, e.lngLat);
     });
     karta.on('mousemove', function (e) { karta.getCanvas().style.cursor = station(e.point) || linjerVid(e.point).length ? 'pointer' : ''; });
     klar();
@@ -537,11 +631,19 @@
         if (karta) return karta.resize();
         try { byggKarta(ritaForklaring); } catch (e) { karta = null; kartfel(); }       // ingen WebGL
       });
-    }); });
+    }); }, kartfel);
   }
   function stang() {
     document.getElementById('lk-overlay').classList.remove('open');
     document.body.style.overflow = '';
+  }
+
+  /** Knappen med den lilla kartan. Används under Sök resa och i chatten. */
+  function linjeknapp() {
+    var knapp = document.createElement('button');
+    knapp.type = 'button'; knapp.className = 'lk-oppna'; knapp.onclick = oppna;
+    knapp.innerHTML = '<img src="/linjer.svg" alt="" width="560" height="190"><span class="lk-oppna-text"><b>Välj resan i 3D-kartan</b><span>Tryck på din avgång och destination</span></span>';
+    return knapp;
   }
 
   function init() {
@@ -564,9 +666,11 @@
         'font-size:.72rem;font-weight:700;color:#e0ecff;background:rgba(255,255,255,.06);border:1px solid rgba(147,197,253,.25);}' +
       '.lk-bolag.av{opacity:.4;text-decoration:line-through;}' +
       '.lk-streck{width:16px;height:4px;border-radius:2px;background:var(--f);}' +
-      '.lk-pop{display:flex;flex-direction:column;gap:6px;min-width:130px;font-family:inherit;}' +
-      '.lk-pop button{padding:6px 10px;border-radius:8px;border:none;cursor:pointer;font-weight:700;' +
-        'background:linear-gradient(135deg,#2563eb,#60a5fa);color:#fff;}' +
+      '.lk-resa{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 16px;background:#10213f;border-top:1px solid rgba(147,197,253,.25);color:#dbeafe;font-size:.95rem;}.lk-resa.klar{background:#17408b;}' +
+      '.lk-resa span{flex:1 1 210px;}.lk-resa b{color:#fff;white-space:nowrap;}.lk-resa i{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid #fff;margin-right:6px;}' +
+      '.lk-resa button{min-height:40px;padding:0 14px;border:0;border-radius:10px;cursor:pointer;font:700 .88rem inherit;font-family:inherit;color:#fff;background:rgba(255,255,255,.16);}.lk-resa button:focus-visible{outline:3px solid #fde047;outline-offset:2px;}' +
+      '.lk-resa .lk-sok{background:linear-gradient(180deg,#4b93fa,#2563eb);box-shadow:0 3px 0 #0b2a6b,inset 0 1px 0 rgba(255,255,255,.35);padding:0 20px;}.lk-resa .lk-sok:active{transform:translateY(2px);box-shadow:0 1px 0 #0b2a6b;}' +
+      '.lk-namn.lk-fran,.lk-namn.lk-till{color:#06231a;background:#34d399;border-radius:7px;text-shadow:none;font-weight:800;}.lk-namn.lk-till{background:#f87171;color:#2d0606;}' +
       '.lk-namn{padding:3px 6px;margin:0;border:0;background:none;cursor:pointer;white-space:nowrap;font:600 12px/1.2 inherit;font-family:inherit;color:#dbeafe;text-shadow:0 1px 2px #000,0 0 5px #000,0 0 9px #000;}' +
       '.lk-namn.lk-nav{font-size:13.5px;font-weight:800;color:#fff;}.lk-namn:hover{color:#fde047;}.lk-namn:focus-visible{outline:2px solid #fde047;border-radius:6px;}' +
       '#lk-karta .maplibregl-popup-content{background:#10213f;color:#eaf4ff;border:1px solid rgba(147,197,253,.35);border-radius:14px;padding:14px;box-shadow:0 14px 34px rgba(0,0,0,.55);font-family:inherit;}' +
@@ -578,29 +682,39 @@
       '.lk-linje summary i{flex:none;width:9px;height:26px;border-radius:4px;}.lk-linje summary b{display:block;font-size:13.5px;line-height:1.3;}.lk-linje summary small{font-size:12px;color:#b8d0f2;}' +
       '.lk-linje ol{margin:2px 0 8px;padding-left:40px;font-size:13px;line-height:1.6;}' +
       '.lk-fel{padding:30px;text-align:center;color:rgba(255,255,255,.7);}' +
-      '.lk-oppna{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:10px;' +
-        'padding:10px;border-radius:12px;cursor:pointer;font-size:.86rem;font-weight:700;color:#dbeafe;' +
-        'background:rgba(255,255,255,.07);border:1px solid rgba(147,197,253,.3);' +
-        'backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .15s;}' +
-      '.lk-oppna:hover{background:rgba(59,130,246,.22);color:#fff;}' +
+      '.lk-oppna{position:relative;display:block;width:100%;height:150px;margin:18px 0 5px;padding:0;border:1px solid rgba(147,197,253,.38);border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;color:#fff;font-family:inherit;' +
+        'background:radial-gradient(120% 150% at 78% 20%,#24508f 0%,#142f5f 48%,#0b1d40 100%);box-shadow:0 5px 0 #081530,0 16px 30px rgba(2,8,23,.45),inset 0 1px 0 rgba(255,255,255,.2);transition:transform .14s,box-shadow .14s;}' +
+      '.lk-oppna img{position:absolute;right:4px;top:50%;width:min(64%,450px);height:auto;transform:translateY(-50%);-webkit-mask:linear-gradient(90deg,transparent 2%,#000 30%);mask:linear-gradient(90deg,transparent 2%,#000 30%);transition:transform .45s cubic-bezier(.2,.8,.3,1);}' +
+      '.lk-oppna-text{position:relative;display:flex;flex-direction:column;justify-content:center;height:100%;padding:0 20px;box-sizing:border-box;max-width:330px;}' +
+      '.lk-oppna-text b{font-size:1.28rem;line-height:1.2;font-weight:800;}.lk-oppna-text span{margin-top:5px;font-size:.88rem;line-height:1.4;color:#cfe2ff;}' +
+      '.lk-oppna:hover{transform:translateY(-2px);box-shadow:0 7px 0 #081530,0 22px 36px rgba(2,8,23,.5),inset 0 1px 0 rgba(255,255,255,.26);}.lk-oppna:hover img{transform:translateY(-50%) scale(1.05);}' +
+      '.lk-oppna:active{transform:translateY(4px);box-shadow:0 1px 0 #081530,0 6px 14px rgba(2,8,23,.4);}.lk-oppna:focus-visible{outline:3px solid #fde047;outline-offset:3px;}' +
+      '@media(max-width:540px){.lk-oppna{height:118px;margin-top:16px;}.lk-oppna img{width:86%;right:-8px;-webkit-mask:linear-gradient(90deg,transparent 14%,#000 52%);mask:linear-gradient(90deg,transparent 14%,#000 52%);}.lk-oppna-text{padding:0 16px;max-width:190px;}.lk-oppna-text b{font-size:1.15rem;}.lk-oppna-text span{font-size:.82rem;}}' +
+      '@media(prefers-reduced-motion:reduce){.lk-oppna,.lk-oppna img{transition:none;}}' +
       '#search-form > .lk-oppna{grid-column:1 / -1;}' +
-      '@media(max-width:540px){.lk-overlay{padding:0}.lk-modal{height:100dvh;max-width:none;border-radius:0;border:none}}' +
-      'body:has(.lk-overlay.open) .tc-fab-wrap{display:none;}';
+      '@media(max-width:540px){.lk-overlay{padding:0}.lk-modal{height:100dvh;max-width:none;border-radius:0;border:none}.lk-resa .lk-sok{flex:1 1 100%;min-height:46px;}}' +
+      '.tc-messages .lk-oppna{height:112px;margin:8px 0 6px;max-width:92%;}.tc-messages .lk-oppna img{width:100%;right:-18px;-webkit-mask:linear-gradient(90deg,transparent 22%,#000 60%);mask:linear-gradient(90deg,transparent 22%,#000 60%);}' +
+      '.tc-messages .lk-oppna-text{padding:0 14px;max-width:170px;}.tc-messages .lk-oppna-text b{font-size:1.02rem;}.tc-messages .lk-oppna-text span{font-size:.76rem;}' +
+      '.tc-routemap .lk-namn{cursor:default;}.tc-routemap .maplibregl-popup-content{background:#10213f;color:#eaf4ff;border-radius:9px;padding:7px 11px;font:12px inherit;}.tc-routemap .maplibregl-popup-tip{border-top-color:#10213f;border-bottom-color:#10213f;}' +
+      '.lk-tag{width:20px;height:8px;border-radius:5px;background:linear-gradient(180deg,#fff 45%,#1d4ed8 45% 70%,#dbe7fb 70%);box-shadow:0 2px 5px rgba(0,0,0,.7);}' +
+      'body:has(.lk-overlay.open) :is(.tc-fab-wrap,.tc-panel){display:none;}';
     document.head.appendChild(stil);
 
     var ruta = document.createElement('div');
     ruta.innerHTML =
       '<div class="lk-overlay" id="lk-overlay">' +
         '<div class="lk-modal" role="dialog" aria-label="Våra linjer">' +
-          '<div class="lk-head"><div class="lk-titel">🗺️ Våra linjer' +
-            '<small>Huvudlinjerna — sökningen täcker alla tåg i Trafikverkets data. Tryck på en linje eller station. Vrid och luta med två fingrar eller höger musknapp.</small></div>' +
+          '<div class="lk-head"><div class="lk-titel">🗺️ Välj resa på kartan' +
+            '<small>Huvudlinjerna — sökningen täcker alla tåg i Trafikverkets data. Tryck på två stationer för att välja en resa, eller på en linje. Vrid och luta med två fingrar eller höger musknapp.</small></div>' +
             '<button type="button" class="lk-stang" aria-label="Stäng">✕</button></div>' +
           '<div id="lk-karta"></div>' +
+          '<div class="lk-resa" id="lk-resa" aria-live="polite"></div>' +
           '<div class="lk-forklaring" id="lk-forklaring"></div>' +
         '</div>' +
       '</div>';
     document.body.appendChild(ruta.firstChild);
     document.querySelector('#lk-overlay .lk-stang').onclick = stang;
+    document.getElementById('lk-resa').onclick = resaKlick;
     document.getElementById('lk-overlay').addEventListener('click', function (e) {
       if (e.target.id === 'lk-overlay') stang();
     });
@@ -611,35 +725,15 @@
     // Knappen under Sök resa
     var sok = document.getElementById('search-btn');
     if (sok) {
-      var knapp = document.createElement('button');
-      knapp.type = 'button';
-      knapp.className = 'lk-oppna';
-      knapp.innerHTML = '🗺️ Se våra linjer på kartan';
-      knapp.onclick = oppna;
-      sok.insertAdjacentElement('afterend', knapp);
+      sok.insertAdjacentElement('afterend', linjeknapp());
     }
     window.mptOppnaLinjekarta = oppna;
   }
 
   // ── Delas med chattens resekarta (train-chat.js) ──
-  window.mptLaddaLeaflet = laddaLeaflet;
-  window.mptKartbilder = function (karta) {
-    var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
-    L.tileLayer(ESRI + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 12, minZoom: 3, attribution: '&copy; Esri, OpenStreetMap'
-    }).addTo(karta);
-    karta.createPane('etiketter');
-    karta.getPane('etiketter').style.zIndex = 450;
-    karta.getPane('etiketter').style.pointerEvents = 'none';
-    L.tileLayer(ESRI + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 12, minZoom: 3, pane: 'etiketter'
-    }).addTo(karta);
-  };
-  window.mptLaddaRals = laddaRals;
-  /** Rälsens verkliga dragning genom stationerna [[lat, lon], …]. Kör efter mptLaddaRals. */
-  window.mptLangsRalsen = function (punkter) {
-    return langsRalsen(punkter).reduce(function (ut, b) { return ut.concat(b.p); }, []);
-  };
+  window.mptLaddaRals = laddaRals;                      // även karta/kolla-linjer.js
+  window.mptRuttkarta = ruttkarta;
+  window.mptLinjeknapp = linjeknapp;
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

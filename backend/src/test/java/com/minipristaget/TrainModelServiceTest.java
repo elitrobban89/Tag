@@ -238,6 +238,25 @@ class TrainModelServiceTest {
         assertThat(TrainModelService.operatorName(owner, produkt, trafiktyp)).isEqualTo(bolag);
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "Emmaboda,   Karlskrona C,  x11",
+        "Växjö,      Hässleholm C,  x11",
+        "Nässjö C,   Jönköping C,   x11",
+        "Nässjö C,   Halmstad C,    itino",
+        "Värnamo,    Växjö,         itino",
+        "Kalmar C,   Linköping C,   itino",
+    })
+    void krosatagetFarBildEfterBanan(String fran, String till, String bild) {
+        TrainDeparture d = new TrainDeparture();
+        d.setTrainId("9999");
+        d.setOperator("JLT");
+        d.setProductInformation("Krösatågen");
+        d.setTypeOfTraffic("Tåg");
+        d.setDestination(till);
+        assertThat(service.resolveModel(d, fran).imageUrl()).isEqualTo("/images/train-krosatag-" + bild + ".jpg");
+    }
+
     @Test
     void snalltagetsRiktigaOperatorskodKannsIgen() {
         // Trafikverket skriver "SNÄLL" — tabellen hade bara "SNALLTAGET" och träffade aldrig

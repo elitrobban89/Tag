@@ -76,4 +76,6 @@ async function stopp() {
   if (ut.length) console.log(ut.map(x => '- ' + x).join('\n'));
 }
 
-(process.argv[2] === 'stopp' ? stopp() : nat(process.argv[3])).catch(e => { console.error(e.message); process.exitCode = 1; });
+module.exports = { karta };                                            // bygg-bild.js ritar med samma linjer
+if (require.main === module)
+  (process.argv[2] === 'stopp' ? stopp() : nat(process.argv[3])).catch(e => { console.error(e.message); process.exitCode = 1; });
