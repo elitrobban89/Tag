@@ -116,7 +116,9 @@ function enkla(p, tol) {
   return p.filter((_, i) => beh[i]);
 }
 const packa = p => { let s = '', f = [0, 0]; for (const q of p) [0, 1].forEach(i => { const v = Math.round(q[i] * 1e4); let d = v - f[i]; f[i] = v; d = d < 0 ? ~(d << 1) : d << 1; while (d >= 32) { s += String.fromCharCode((32 | (d & 31)) + 63); d >>= 5; } s += String.fromCharCode(d + 63); }); return s; };
-const kvar = [...kanter.values()].filter(e => !e.bort), nyttId = new Map(), S = []; let punktantal = 0;
+// Fast ordning, så att veckans ändring bara innehåller det som verkligen ändrats
+const ord = e => unika[e.a].namn + unika[e.a].p + unika[e.b].namn + unika[e.b].p;
+const kvar = [...kanter.values()].filter(e => !e.bort).sort((x, y) => ord(x) < ord(y) ? -1 : 1), nyttId = new Map(), S = []; let punktantal = 0;
 const nr = i => { if (!nyttId.has(i)) { nyttId.set(i, S.length); S.push([unika[i].namn, +unika[i].p[0].toFixed(4), +unika[i].p[1].toFixed(4)]); } return nyttId.get(i); };
 const E = kvar.map(e => { const g = enkla(e.g, 12); punktantal += g.length; return [nr(e.a), nr(e.b), Math.round(e.t), packa(g)]; });
 fs.writeFileSync(UT, JSON.stringify({ kalla: '© OpenStreetMap-bidragsgivare (ODbL)', stationer: S, strackor: E }));

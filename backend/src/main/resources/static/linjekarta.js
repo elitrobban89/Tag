@@ -43,13 +43,15 @@
     'Laxå': [58.9889, 14.6146], 'Töreboda': [58.7046, 14.1272], 'Floby': [58.1387, 13.3322],
     'Vårgårda': [58.0311, 12.8093], 'Alingsås': [57.9269, 12.5322], 'Nyköping C': [58.7566, 16.9971],
     'Kisa': [57.9846, 15.6341], 'Vimmerby': [57.6630, 15.8585], 'Avesta Krylbo': [60.1295, 16.2161],
-    'Leksand': [60.7340, 15.0030], 'Rättvik': [60.8847, 15.1157]
+    'Leksand': [60.7340, 15.0030], 'Rättvik': [60.8847, 15.1157],
+    'Strängnäs': [59.3703, 17.0282], 'Eskilstuna C': [59.3694, 16.5055]
   };
 
-  // Linjer: bolag + stationerna i ordning. Färgerna är desamma som märkena i avgångslistan.
+  // Linjer: bolag + stationerna i ordning, avlästa ur Trafikverkets data 2026-12-20. Varje vecka
+  // jämförs de med tågens stopp igen (karta/kolla-linjer.js). Färgerna är desamma som märkena i avgångslistan.
   var LINJER = [
     { bolag: 'SJ', namn: 'Stockholm – Göteborg (Snabbtåg)',
-      via: ['Stockholm C', 'Södertälje Syd', 'Katrineholm C', 'Hallsberg', 'Skövde C', 'Falköping C', 'Herrljunga C', 'Göteborg C'] },
+      via: ['Stockholm C', 'Södertälje Syd', 'Katrineholm C', 'Skövde C', 'Herrljunga C', 'Alingsås', 'Göteborg C'] },
     // SJ Regional 177 m.fl.: stoppen avlästa ur Trafikverkets data 2026-09-29 (/api/train-stops).
     // Därför tar direkttåget 5 h 16 min — tjugo stopp, och en halvtimme i Örebro C.
     { bolag: 'SJ', namn: 'Stockholm – Västerås – Örebro – Göteborg (SJ Regional)',
@@ -57,9 +59,9 @@
             'Kumla', 'Hallsberg', 'Laxå', 'Töreboda', 'Skövde C', 'Falköping C', 'Floby', 'Herrljunga C', 'Vårgårda',
             'Alingsås', 'Göteborg C'] },
     { bolag: 'VR', namn: 'Stockholm – Göteborg (VR Snabbtåg)',
-      via: ['Stockholm C', 'Södertälje Syd', 'Skövde C', 'Göteborg C'] },
-    { bolag: 'SJ', namn: 'Stockholm – Malmö – Köpenhamn',
-      via: ['Stockholm C', 'Södertälje Syd', 'Norrköping C', 'Linköping C', 'Mjölby', 'Nässjö C', 'Alvesta', 'Hässleholm', 'Lund C', 'Malmö C', 'Köpenhamn H'] },
+      via: ['Stockholm C', 'Katrineholm C', 'Skövde C', 'Herrljunga C', 'Alingsås', 'Göteborg C'] },
+    { bolag: 'SJ', namn: 'Stockholm – Malmö',
+      via: ['Stockholm C', 'Norrköping C', 'Linköping C', 'Nässjö C', 'Alvesta', 'Hässleholm', 'Lund C', 'Malmö C'] },
     { bolag: 'SJ', namn: 'Stockholm – Sundsvall – Umeå',
       via: ['Stockholm C', 'Arlanda C', 'Uppsala C', 'Gävle C', 'Söderhamn', 'Hudiksvall', 'Sundsvall C', 'Härnösand C', 'Örnsköldsvik C', 'Umeå C'] },
     { bolag: 'SJ', namn: 'Stockholm – Östersund',
@@ -72,22 +74,24 @@
     { bolag: 'SJ', namn: 'Stockholm – Falun',
       via: ['Stockholm C', 'Arlanda C', 'Uppsala C', 'Avesta Krylbo', 'Borlänge C', 'Falun C'] },
     { bolag: 'SJ', namn: 'Göteborg – Malmö',
-      via: ['Göteborg C', 'Varberg C', 'Halmstad C', 'Helsingborg C', 'Lund C', 'Malmö C'] },
+      via: ['Göteborg C', 'Halmstad C', 'Helsingborg C', 'Lund C', 'Malmö C'] },
     { bolag: 'Öresundståg', namn: 'Göteborg – Köpenhamn',
       via: ['Göteborg C', 'Varberg C', 'Halmstad C', 'Helsingborg C', 'Lund C', 'Malmö C', 'Köpenhamn H'] },
     { bolag: 'Öresundståg', namn: 'Malmö – Kalmar',
       via: ['Malmö C', 'Lund C', 'Hässleholm', 'Alvesta', 'Växjö', 'Kalmar C'] },
     { bolag: 'Öresundståg', namn: 'Malmö – Kristianstad – Karlskrona',
       via: ['Malmö C', 'Lund C', 'Hässleholm', 'Kristianstad C', 'Karlskrona C'] },
-    { bolag: 'Mälartåg', namn: 'Stockholm – Västerås – Örebro',
-      via: ['Stockholm C', 'Västerås C', 'Örebro C', 'Hallsberg'] },
+    { bolag: 'Mälartåg', namn: 'Stockholm – Eskilstuna – Örebro',
+      via: ['Stockholm C', 'Södertälje Syd', 'Strängnäs', 'Eskilstuna C', 'Arboga', 'Örebro C'] },
+    { bolag: 'Mälartåg', namn: 'Stockholm – Katrineholm – Hallsberg',
+      via: ['Stockholm C', 'Södertälje Syd', 'Katrineholm C', 'Hallsberg'] },
     { bolag: 'Mälartåg', namn: 'Stockholm – Nyköping – Norrköping',
       via: ['Stockholm C', 'Södertälje Syd', 'Nyköping C', 'Norrköping C'] },
     { bolag: 'Västtrafik', namn: 'Göteborg – Trollhättan – Uddevalla',
       via: ['Göteborg C', 'Trollhättan', 'Uddevalla C'] },
     { bolag: 'Västtrafik', namn: 'Göteborg – Borås',
       via: ['Göteborg C', 'Borås C'] },
-    { bolag: 'Västtrafik', namn: 'Göteborg – Karlstad (Vänertåg)',
+    { bolag: 'SJ', namn: 'Göteborg – Karlstad (SJ Regional)',
       via: ['Göteborg C', 'Trollhättan', 'Karlstad C'] },
     { bolag: 'Regionaltåg', namn: 'Linköping – Vimmerby – Kalmar (Krösatåg)',
       via: ['Linköping C', 'Kisa', 'Vimmerby', 'Hultsfred', 'Kalmar C'] },   // Stångådalsbanan — Västervik är en sidobana

@@ -1,0 +1,75 @@
+name: Veckokoll av tågnätet
+
+# Varje måndag: hämtar rälsen ur OpenStreetMap på nytt, bygger rals.json och jämför linjernas
+# stopp med tågen hos Trafikverket. Ett nytt nät läggs på main (Render deployar) bara om det
+# hänger ihop: alla linjer ska hitta räls och ha ungefär samma längd som förut.
+# Stämmer något inte skrivs det i ett ärende, "Veckokoll: tågkartan". När allt stämmer igen stängs det.
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency: tagnat
+
+jobs:
+  kolla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RALS: backend/src/main/resources/static/rals.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Hämta och bygg rälsnätet
+        id: nat
+        run: |
+          cp "$RALS" /tmp/gammal.json
+          for i in 1 2 3; do node karta/hamta-osm.js && break; sleep 120; done
+          if [ "$(ls karta/osm | wc -l)" -lt 36 ]; then
+            echo "- OpenStreetMaps servrar svarade inte, så rälsen är kvar som förra veckan" > /tmp/nat.txt
+          elif node karta/bygg-rals.js && node karta/kolla-linjer.js nat /tmp/gammal.json > /tmp/nat.txt; then
+            cat /tmp/nat.txt; : > /tmp/nat.txt
+          else
+            cp /tmp/gammal.json "$RALS"
+            [ -s /tmp/nat.txt ] || echo "- Bygget av nätet misslyckades, se loggen" > /tmp/nat.txt
+          fi
+          cat /tmp/nat.txt
+
+      - name: Lägg ut det nya nätet
+        run: |
+          if git diff --quiet -- "$RALS"; then echo "Inga ändringar i rälsen"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Rälsnätet uppdaterat ur OpenStreetMap" -- "$RALS"
+          git pull -q --rebase origin main
+          git push origin HEAD:main
+
+      - name: Jämför linjerna med Trafikverkets tåg
+        run: |
+          if ! PRATA=1 node karta/kolla-linjer.js stopp > /tmp/stopp.txt 2> /tmp/logg.txt; then
+            echo "- Linjerna kunde inte jämföras: $(tail -1 /tmp/logg.txt)" > /tmp/stopp.txt
+          fi
+          cat /tmp/logg.txt /tmp/stopp.txt
+
+      - name: Skriv ärendet
+        run: |
+          titel="Veckokoll: tågkartan"
+          nr=$(gh issue list --state open --search "\"$titel\" in:title" --json number -q '.[0].number')
+          if [ -s /tmp/nat.txt ] || [ -s /tmp/stopp.txt ]; then
+            { echo "Kollen $(date +%F) hittade något att titta på."; echo
+              if [ -s /tmp/nat.txt ]; then echo "**Rälsen** (det gamla nätet ligger kvar)"; cat /tmp/nat.txt; echo; fi
+              if [ -s /tmp/stopp.txt ]; then echo "**Linjerna** (rättas i \`linjekarta.js\`)"; cat /tmp/stopp.txt; fi; } > /tmp/arende.md
+            if [ -n "$nr" ]; then gh issue edit "$nr" --body-file /tmp/arende.md; gh issue comment "$nr" --body "Kollad igen $(date +%F), se ovan."; else gh issue create --title "$titel" --body-file /tmp/arende.md; fi
+          elif [ -n "$nr" ]; then
+            gh issue close "$nr" --comment "Allt stämmer igen $(date +%F)."
+          fi
