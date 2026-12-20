@@ -1013,8 +1013,8 @@
 
   // ── Resekartan i chatten ──────────────────────────────────────────────────────
   // Den valda resan ritad på en liten karta under chattens beskrivning av avgången:
-  // start (grön), byte (gul) och mål (röd). Linjen följer spåret via mellanstationerna när
-  // linjekartan känner sträckan, annars ett rakt streck. Koordinaterna hämtas från servern
+  // start (grön), byte (gul) och mål (röd). Linjen följer rälsens verkliga
+  // dragning (rals.json, se linjekarta.js). Koordinaterna hämtas från servern
   // (/api/station-coords), så kartan fungerar för alla stationer, inte bara linjekartans.
   var _tcKartor = [];
 
@@ -1037,7 +1037,7 @@
         .then(function (r) { return r.json(); })
         .then(function (pts) {
           if (!pts || pts.length < 2) { box.remove(); return; }
-          window.mptLaddaLeaflet(function () { tcRitaRuttkarta(el, pts, false); });
+          tcLaddaKarta(function () { tcRitaRuttkarta(el, pts, false); });
         })
         .catch(function () { box.remove(); });
     }
@@ -1063,23 +1063,20 @@
         }).join('') + '</ol>';
         box.appendChild(lista);
         if (tag.onStopp) tag.onStopp(pts);
-        window.mptLaddaLeaflet(function () { tcRitaRuttkarta(el, pts, true); });
+        tcLaddaKarta(function () { tcRitaRuttkarta(el, pts, true); });
       })
       .catch(reserv);
+  }
+
+  function tcLaddaKarta(klar) {
+    window.mptLaddaLeaflet(function () { window.mptLaddaRals(klar); });
   }
 
   function tcRitaRuttkarta(el, pts, verkligaStopp) {
     var karta = L.map(el, { zoomControl: false, scrollWheelZoom: false, attributionControl: true,
                             zoomSnap: 0.25, doubleClickZoom: false });
     if (window.mptKartbilder) window.mptKartbilder(karta);
-    // Spåret: följ linjekartans mellanstationer per delsträcka när sådana finns
-    var linje = [];
-    for (var i = 0; i < pts.length - 1 && !verkligaStopp; i++) {
-      var del = window.mptRuttPunkter && window.mptRuttPunkter(pts[i].name, pts[i + 1].name);
-      var bit = del || [[pts[i].lat, pts[i].lon], [pts[i + 1].lat, pts[i + 1].lon]];
-      linje = linje.concat(i === 0 ? bit : bit.slice(1));
-    }
-    if (verkligaStopp) linje = pts.map(function (p) { return [p.lat, p.lon]; });
+    var linje = window.mptLangsRalsen(pts.map(function (p) { return [p.lat, p.lon]; }));
     L.polyline(linje, { color: '#60a5fa', weight: 9, opacity: .25, lineCap: 'round' }).addTo(karta);
     L.polyline(linje, { color: '#93c5fd', weight: 4, opacity: .95, lineCap: 'round' }).addTo(karta);
     pts.forEach(function (p, i) {

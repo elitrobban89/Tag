@@ -9,35 +9,41 @@
  * Kartbilderna är Esris mörkgrå bas + ortnamnslager (ingen nyckel krävs, attribution
  * enligt villkoren). CARTO:s mörka tema provades först men kräver numera API-nyckel —
  * varje ruta var "API KEY REQUIRED" (2026-09-27).
+ *
+ * Linjerna följer rälsens verkliga dragning (2026-12-20). rals.json är Sveriges persontågsnät
+ * från station till station, byggt ur OpenStreetMap med karta/bygg-rals.js. Linjerna nedan
+ * anger bara stationerna; vägen mellan dem söks i nätet.
  */
 (function () {
   'use strict';
 
   // Stationer: namnet måste vara det Trafikverket använder, annars hittar sökningen den inte
+  // Lägena är ur Trafikverkets stationsregister (/api/station-coords, 2026-12-20)
   var ST = {
-    'Stockholm C': [59.330, 18.058], 'Arlanda C': [59.649, 17.929], 'Uppsala C': [59.858, 17.646],
-    'Gävle C': [60.676, 17.150], 'Söderhamn': [61.304, 17.059], 'Hudiksvall': [61.728, 17.105],
-    'Sundsvall C': [62.387, 17.306], 'Härnösand C': [62.633, 17.938], 'Örnsköldsvik C': [63.290, 18.716],
-    'Umeå C': [63.830, 20.264], 'Luleå': [65.585, 22.157], 'Boden C': [65.825, 21.689],
-    'Kiruna': [67.858, 20.225], 'Ljusdal': [61.829, 16.091], 'Ånge': [62.524, 15.659],
-    'Östersund C': [63.172, 14.643], 'Borlänge C': [60.483, 15.435], 'Falun C': [60.603, 15.636],
-    'Mora C': [61.005, 14.540], 'Västerås C': [59.609, 16.548], 'Örebro C': [59.270, 15.212],
-    'Hallsberg': [59.066, 15.110], 'Karlstad C': [59.378, 13.499], 'Kristinehamn': [59.310, 14.108],
-    'Arvika': [59.654, 12.586], 'Södertälje Syd': [59.162, 17.645], 'Katrineholm C': [58.996, 16.206],
-    'Norrköping C': [58.596, 16.183], 'Linköping C': [58.417, 15.625], 'Mjölby': [58.325, 15.132],
-    'Nässjö C': [57.653, 14.694], 'Jönköping C': [57.784, 14.163], 'Alvesta': [56.899, 14.556],
-    'Växjö': [56.878, 14.806], 'Kalmar C': [56.664, 16.356], 'Hultsfred': [57.488, 15.844],
-    'Karlskrona C': [56.166, 15.586], 'Kristianstad C': [56.031, 14.153], 'Hässleholm': [56.158, 13.766],
-    'Lund C': [55.705, 13.187], 'Malmö C': [55.609, 13.000], 'Helsingborg C': [56.043, 12.695],
-    'Halmstad C': [56.669, 12.864], 'Varberg C': [57.105, 12.253], 'Göteborg C': [57.709, 11.973],
-    'Skövde C': [58.390, 13.847], 'Falköping C': [58.175, 13.553], 'Herrljunga C': [58.078, 13.024],
-    'Trollhättan': [58.283, 12.285], 'Uddevalla C': [58.349, 11.936], 'Borås C': [57.720, 12.938],
-    'Oslo': [59.911, 10.753], 'Köpenhamn H': [55.673, 12.565],
-    // SJ Regional via Västerås (2026-09-29): koordinaterna ur Trafikverkets stationsregister
-    'Sundbyberg': [59.361, 17.972], 'Bålsta': [59.569, 17.532], 'Enköping': [59.645, 17.089],
-    'Köping': [59.506, 16.007], 'Arboga': [59.397, 15.841], 'Örebro S': [59.270, 15.202],
-    'Kumla': [59.128, 15.141], 'Laxå': [58.989, 14.615], 'Töreboda': [58.705, 14.127],
-    'Floby': [58.139, 13.332], 'Vårgårda': [58.031, 12.809], 'Alingsås': [57.927, 12.532]
+    'Stockholm C': [59.3300, 18.0573], 'Arlanda C': [59.6491, 17.9285], 'Uppsala C': [59.8579, 17.6487],
+    'Gävle C': [60.6761, 17.1518], 'Söderhamn': [61.2994, 17.0349], 'Hudiksvall': [61.7247, 17.1092],
+    'Sundsvall C': [62.3866, 17.3149], 'Härnösand C': [62.6353, 17.9284], 'Örnsköldsvik C': [63.2884, 18.7047],
+    'Umeå C': [63.8301, 20.2670], 'Luleå': [65.5841, 22.1656], 'Boden C': [65.8288, 21.7081],
+    'Kiruna': [67.8683, 20.1992], 'Ljusdal': [61.8268, 16.0965], 'Ånge': [62.5237, 15.6568],
+    'Östersund C': [63.1700, 14.6381], 'Borlänge C': [60.4829, 15.4255], 'Falun C': [60.6032, 15.6417],
+    'Mora C': [61.0087, 14.5591], 'Västerås C': [59.6077, 16.5529], 'Örebro C': [59.2782, 15.2110],
+    'Hallsberg': [59.0671, 15.1112], 'Karlstad C': [59.3779, 13.4990], 'Kristinehamn': [59.3174, 14.1071],
+    'Arvika': [59.6536, 12.5908], 'Södertälje Syd': [59.1633, 17.6480], 'Katrineholm C': [58.9965, 16.2092],
+    'Norrköping C': [58.5963, 16.1817], 'Linköping C': [58.4170, 15.6243], 'Mjölby': [58.3227, 15.1321],
+    'Nässjö C': [57.6514, 14.6947], 'Jönköping C': [57.7845, 14.1646], 'Alvesta': [56.8980, 14.5562],
+    'Växjö': [56.8767, 14.8053], 'Kalmar C': [56.6613, 16.3603], 'Hultsfred': [57.4859, 15.8471],
+    'Karlskrona C': [56.1671, 15.5853], 'Kristianstad C': [56.0322, 14.1508], 'Hässleholm': [56.1579, 13.7632],
+    'Lund C': [55.7072, 13.1866], 'Malmö C': [55.6097, 13.0002], 'Helsingborg C': [56.0435, 12.6952],
+    'Halmstad C': [56.6696, 12.8648], 'Varberg C': [57.1127, 12.2496], 'Göteborg C': [57.7089, 11.9739],
+    'Skövde C': [58.3890, 13.8519], 'Falköping C': [58.1757, 13.5520], 'Herrljunga C': [58.0791, 13.0209],
+    'Trollhättan': [58.2876, 12.2989], 'Uddevalla C': [58.3542, 11.9234], 'Borås C': [57.7203, 12.9310],
+    'Oslo': [59.9105, 10.7539], 'Köpenhamn H': [55.6723, 12.5645], 'Sundbyberg': [59.3608, 17.9718],
+    'Bålsta': [59.5694, 17.5319], 'Enköping': [59.6446, 17.0887], 'Köping': [59.5062, 16.0066],
+    'Arboga': [59.3972, 15.8405], 'Örebro S': [59.2700, 15.2025], 'Kumla': [59.1275, 15.1410],
+    'Laxå': [58.9889, 14.6146], 'Töreboda': [58.7046, 14.1272], 'Floby': [58.1387, 13.3322],
+    'Vårgårda': [58.0311, 12.8093], 'Alingsås': [57.9269, 12.5322], 'Nyköping C': [58.7566, 16.9971],
+    'Kisa': [57.9846, 15.6341], 'Vimmerby': [57.6630, 15.8585], 'Avesta Krylbo': [60.1295, 16.2161],
+    'Leksand': [60.7340, 15.0030], 'Rättvik': [60.8847, 15.1157]
   };
 
   // Linjer: bolag + stationerna i ordning. Färgerna är desamma som märkena i avgångslistan.
@@ -60,38 +66,150 @@
       via: ['Stockholm C', 'Arlanda C', 'Uppsala C', 'Gävle C', 'Ljusdal', 'Ånge', 'Östersund C'] },
     { bolag: 'SJ', namn: 'Stockholm – Karlstad – Oslo',
       via: ['Stockholm C', 'Södertälje Syd', 'Katrineholm C', 'Hallsberg', 'Kristinehamn', 'Karlstad C', 'Arvika', 'Oslo'] },
-    { bolag: 'SJ', namn: 'Stockholm – Falun – Mora',
-      via: ['Stockholm C', 'Arlanda C', 'Uppsala C', 'Borlänge C', 'Falun C', 'Mora C'] },
+    // Moratågen viker av i Borlänge och går inte via Falun (tåg 42, 2026-12-21)
+    { bolag: 'SJ', namn: 'Stockholm – Borlänge – Mora',
+      via: ['Stockholm C', 'Arlanda C', 'Uppsala C', 'Avesta Krylbo', 'Borlänge C', 'Leksand', 'Rättvik', 'Mora C'] },
+    { bolag: 'SJ', namn: 'Stockholm – Falun',
+      via: ['Stockholm C', 'Arlanda C', 'Uppsala C', 'Avesta Krylbo', 'Borlänge C', 'Falun C'] },
     { bolag: 'SJ', namn: 'Göteborg – Malmö',
       via: ['Göteborg C', 'Varberg C', 'Halmstad C', 'Helsingborg C', 'Lund C', 'Malmö C'] },
     { bolag: 'Öresundståg', namn: 'Göteborg – Köpenhamn',
       via: ['Göteborg C', 'Varberg C', 'Halmstad C', 'Helsingborg C', 'Lund C', 'Malmö C', 'Köpenhamn H'] },
-    { bolag: 'Öresundståg', namn: 'Malmö – Kalmar / Karlskrona',
+    { bolag: 'Öresundståg', namn: 'Malmö – Kalmar',
       via: ['Malmö C', 'Lund C', 'Hässleholm', 'Alvesta', 'Växjö', 'Kalmar C'] },
     { bolag: 'Öresundståg', namn: 'Malmö – Kristianstad – Karlskrona',
       via: ['Malmö C', 'Lund C', 'Hässleholm', 'Kristianstad C', 'Karlskrona C'] },
     { bolag: 'Mälartåg', namn: 'Stockholm – Västerås – Örebro',
       via: ['Stockholm C', 'Västerås C', 'Örebro C', 'Hallsberg'] },
-    { bolag: 'Mälartåg', namn: 'Stockholm – Norrköping – Linköping',
-      via: ['Stockholm C', 'Södertälje Syd', 'Norrköping C', 'Linköping C'] },
+    { bolag: 'Mälartåg', namn: 'Stockholm – Nyköping – Norrköping',
+      via: ['Stockholm C', 'Södertälje Syd', 'Nyköping C', 'Norrköping C'] },
     { bolag: 'Västtrafik', namn: 'Göteborg – Trollhättan – Uddevalla',
       via: ['Göteborg C', 'Trollhättan', 'Uddevalla C'] },
     { bolag: 'Västtrafik', namn: 'Göteborg – Borås',
       via: ['Göteborg C', 'Borås C'] },
     { bolag: 'Västtrafik', namn: 'Göteborg – Karlstad (Vänertåg)',
       via: ['Göteborg C', 'Trollhättan', 'Karlstad C'] },
-    { bolag: 'Regionaltåg', namn: 'Linköping – Kalmar (Kustpilen)',
-      via: ['Linköping C', 'Hultsfred', 'Kalmar C'] },   // Stångådalsbanan — Västervik är en sidobana
+    { bolag: 'Regionaltåg', namn: 'Linköping – Vimmerby – Kalmar (Krösatåg)',
+      via: ['Linköping C', 'Kisa', 'Vimmerby', 'Hultsfred', 'Kalmar C'] },   // Stångådalsbanan — Västervik är en sidobana
     { bolag: 'Regionaltåg', namn: 'Nässjö – Jönköping',
       via: ['Nässjö C', 'Jönköping C'] },
-    { bolag: 'Nattåg', namn: 'Stockholm – Luleå – Kiruna (nattåg)',
-      via: ['Stockholm C', 'Uppsala C', 'Gävle C', 'Sundsvall C', 'Umeå C', 'Boden C', 'Luleå', 'Kiruna'] }
+    { bolag: 'Regionaltåg', namn: 'Umeå – Luleå (Norrtåg)',
+      via: ['Umeå C', 'Boden C', 'Luleå'] },
+    { bolag: 'Regionaltåg', namn: 'Luleå – Kiruna (Norrtåg)',
+      via: ['Luleå', 'Boden C', 'Kiruna'] },
+    { bolag: 'Nattåg', namn: 'Stockholm – Boden – Kiruna (nattåg)',   // tåg 94; till Luleå byter man i Boden
+      via: ['Stockholm C', 'Arlanda C', 'Uppsala C', 'Gävle C', 'Söderhamn', 'Hudiksvall', 'Sundsvall C', 'Härnösand C',
+            'Örnsköldsvik C', 'Umeå C', 'Boden C', 'Kiruna'] }
   ];
 
   var FARG = { 'SJ': '#dc2626', 'VR': '#16a34a', 'Öresundståg': '#a78bfa', 'Mälartåg': '#14b8a6',
                'Västtrafik': '#38bdf8', 'Regionaltåg': '#f59e0b', 'Nattåg': '#e879f9' };
 
-  var karta = null, lager = {}, avstangda = {};
+  var karta = null, linjer = [], avstangda = {};
+
+  // ── Rälsnätet ─────────────────────────────────────────────────────────────────
+  var nat = null, vantar = null;
+
+  function packaUpp(s) {
+    var ut = [], i = 0, v = [0, 0], n = 0;
+    while (i < s.length) {
+      var d = 0, skift = 0, c;
+      do { c = s.charCodeAt(i++) - 63; d |= (c & 31) << skift; skift += 5; } while (c >= 32);
+      v[n] += d & 1 ? ~(d >> 1) : d >> 1;
+      if (n) ut.push([v[0] / 1e4, v[1] / 1e4]);
+      n = 1 - n;
+    }
+    return ut;
+  }
+
+  /** Hämtar nätet en gång. klar() körs alltid — utan nätet blir linjerna raka streck. */
+  function laddaRals(klar) {
+    if (!vantar) {
+      vantar = fetch('/rals.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          var gran = d.stationer.map(function () { return []; });
+          d.strackor.forEach(function (s, i) { gran[s[0]].push(i); gran[s[1]].push(i); });
+          nat = { st: d.stationer, str: d.strackor, gran: gran };
+        }).catch(function () { vantar = null; });
+    }
+    vantar.then(klar);
+  }
+
+  function km(a, b) {
+    var y = (b[0] - a[0]) * 111.2, x = (b[1] - a[1]) * 111.2 * Math.cos((a[0] + b[0]) / 2 * Math.PI / 180);
+    return Math.sqrt(x * x + y * y);
+  }
+  function narmast(p) {
+    var bast = -1, d = 4;                       // längre bort än 4 km är det en annan station
+    nat.st.forEach(function (s, i) { var k = nat.gran[i].length ? km(p, [s[1], s[2]]) : 99; if (k < d) { d = k; bast = i; } });
+    return bast;
+  }
+  /** Snabbaste vägen på rälsen: [{ id, vand, p }] eller null */
+  function vagMellan(fran, till) {
+    var a = nat ? narmast(fran) : -1, b = a < 0 ? -1 : narmast(till);
+    if (a < 0 || b < 0 || a === b) return null;
+    var tid = {}, via = {}, klar = {}, ko = [a];
+    tid[a] = 0;
+    while (ko.length) {
+      var m = 0;
+      for (var i = 1; i < ko.length; i++) if (tid[ko[i]] < tid[ko[m]]) m = i;
+      var n = ko.splice(m, 1)[0];
+      if (n === b) break;
+      if (klar[n]) continue;
+      klar[n] = 1;
+      nat.gran[n].forEach(function (id) {
+        var s = nat.str[id], g = s[0] === n ? s[1] : s[0], t = tid[n] + s[2];
+        if (tid[g] === undefined || t < tid[g]) { tid[g] = t; via[g] = [id, n]; ko.push(g); }
+      });
+    }
+    if (tid[b] === undefined) return null;
+    function langd(x) {
+      for (var s = 0; x !== a; x = via[x][1]) s += km(nat.st[x].slice(1), nat.st[via[x][1]].slice(1));
+      return s;
+    }
+    if (km(fran, till) * 4 + 25 < langd(b)) return null;      // en så lång omväg är ett hål i nätet
+    var ut = [];
+    for (var x = b; x !== a; x = via[x][1]) {
+      var s = nat.str[via[x][0]];
+      s.p = s.p || packaUpp(s[3]);
+      var vand = s[1] !== x;
+      ut.unshift({ id: via[x][0], vand: vand, p: vand ? s.p.slice().reverse() : s.p });
+    }
+    return ut;
+  }
+  /** Hela linjen genom punkterna. Saknas rälsen på en bit blir just den biten rak. */
+  function langsRalsen(punkter) {
+    var ut = [];
+    for (var i = 1; i < punkter.length; i++)
+      ut = ut.concat(vagMellan(punkter[i - 1], punkter[i]) || [{ id: 'rak' + punkter[i - 1] + punkter[i], p: [punkter[i - 1], punkter[i]] }]);
+    return ut;
+  }
+
+  // Flera bolag på samma räls läggs sida vid sida, några bildpunkter isär, så att alla färger
+  // syns. Avståndet är i bildpunkter och inte i grader: inzoomat ligger linjen på spåret.
+  function laggLinjer() {
+    var z = karta.getZoom(), pa = {}, ordning = Object.keys(FARG), isar = z < 6 ? 3 : 4;
+    linjer.forEach(function (l) {
+      if (avstangda[l.bolag]) return;
+      l.bitar.forEach(function (b) { var s = pa[b.id] = pa[b.id] || []; if (s.indexOf(l.bolag) < 0) s.push(l.bolag); });
+    });
+    Object.keys(pa).forEach(function (id) { pa[id].sort(function (a, b) { return ordning.indexOf(a) - ordning.indexOf(b); }); });
+    linjer.forEach(function (l) {
+      if (avstangda[l.bolag]) { karta.removeLayer(l.linje); return; }
+      var ut = [];
+      l.bitar.forEach(function (b) {
+        var s = pa[b.id], ut_ = (s.indexOf(l.bolag) - (s.length - 1) / 2) * isar * (b.vand ? -1 : 1);
+        if (!ut_) { ut = ut.concat(b.p); return; }
+        var q = b.p.map(function (p) { return karta.project(p, z); });
+        q.forEach(function (p, i) {
+          var f = q[Math.max(0, i - 1)], e = q[Math.min(q.length - 1, i + 1)], dx = e.x - f.x, dy = e.y - f.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+          ut.push(karta.unproject([p.x - dy / d * ut_, p.y + dx / d * ut_], z));
+        });
+      });
+      l.linje.setLatLngs(ut);
+      if (!karta.hasLayer(l.linje)) l.linje.addTo(karta);
+    });
+  }
 
   function laddaLeaflet(klar) {
     if (window.L) return klar();
@@ -126,25 +244,21 @@
       maxZoom: 12, minZoom: 3, pane: 'etiketter'
     }).addTo(karta);
 
-    // Parallella linjer på samma spår förskjuts lite i sidled så båda syns (SJ + VR Sthlm–Gbg)
-    var raknare = {};
     LINJER.forEach(function (l) {
-      var pts = l.via.map(function (n) { return ST[n]; }).filter(Boolean);
-      var nyckel = l.via[0] + '|' + l.via[l.via.length - 1];
-      var n = raknare[nyckel] = (raknare[nyckel] || 0) + 1;
-      var skift = (n - 1) * 0.035;
-      var linje = L.polyline(pts.map(function (p) { return [p[0] + skift, p[1] + skift]; }), {
-        color: FARG[l.bolag] || '#94a3b8', weight: 4, opacity: .88, lineCap: 'round',
+      var bitar = langsRalsen(l.via.map(function (n) { return ST[n]; }).filter(Boolean));
+      var linje = L.polyline([], {
+        color: FARG[l.bolag] || '#94a3b8', weight: 3.5, opacity: .92, lineCap: 'round',
         dashArray: l.bolag === 'Nattåg' ? '2 8' : null
       }).bindTooltip('<b>' + l.bolag + '</b> · ' + l.namn + '<br><small>Klicka för stationerna</small>', { sticky: true })
         // Stationerna längs linjen, i ordning — samma fråga som i chattens resekarta: var stannar den?
         .bindPopup('<div class="lk-linje"><b>' + l.namn + '</b><span>' + l.bolag + ' · ' + l.via.length + ' stationer</span><ol>' +
           l.via.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ol></div>', { maxWidth: 260 });
       linje.on('mouseover', function () { linje.setStyle({ weight: 7, opacity: 1 }); });
-      linje.on('mouseout', function () { linje.setStyle({ weight: 4, opacity: .88 }); });
-      (lager[l.bolag] = lager[l.bolag] || []).push(linje);
-      linje.addTo(karta);
+      linje.on('mouseout', function () { linje.setStyle({ weight: 3.5, opacity: .92 }); });
+      linjer.push({ bolag: l.bolag, linje: linje, bitar: bitar });
     });
+    laggLinjer();
+    karta.on('zoomend', laggLinjer);
 
     // Stationer: prick + popup med "Res härifrån" / "Res hit"
     var medLinje = {};
@@ -202,7 +316,7 @@
         var b = knapp.dataset.bolag;
         avstangda[b] = !avstangda[b];
         knapp.classList.toggle('av', avstangda[b]);
-        (lager[b] || []).forEach(function (l) { avstangda[b] ? karta.removeLayer(l) : l.addTo(karta); });
+        laggLinjer();
       };
     });
   }
@@ -211,17 +325,16 @@
     var o = document.getElementById('lk-overlay');
     o.classList.add('open');
     document.body.style.overflow = 'hidden';
-    laddaLeaflet(function () {
+    laddaLeaflet(function () { laddaRals(function () {
       if (!karta) { byggKarta(); ritaForklaring(); }
       // Kartan ritades i en dold ruta — räkna om storleken nu när den syns
       // Zooma till linjerna (inte hela Norden) när rutan har fått sin storlek
       setTimeout(function () {
         karta.invalidateSize();
-        var alla = [];
-        Object.keys(lager).forEach(function (b) { lager[b].forEach(function (l) { alla.push(l); }); });
-        if (alla.length) karta.fitBounds(L.featureGroup(alla).getBounds(), { padding: [18, 18] });
+        var granser = L.latLngBounds(Object.keys(ST).map(function (n) { return ST[n]; }));
+        karta.fitBounds(granser, { padding: [18, 18] });
       }, 60);
-    });
+    }); });
   }
   function stang() {
     document.getElementById('lk-overlay').classList.remove('open');
@@ -316,19 +429,10 @@
       maxZoom: 12, minZoom: 3, pane: 'etiketter'
     }).addTo(karta);
   };
-  /**
-   * Spårets mellanstationer mellan två stationer, om någon linje på kartan går genom båda —
-   * så att resan följer järnvägen i stället för ett rakt streck. null om ingen linje passar.
-   */
-  window.mptRuttPunkter = function (fran, till) {
-    var bast = null;
-    LINJER.forEach(function (l) {
-      var a = l.via.indexOf(fran), b = l.via.indexOf(till);
-      if (a < 0 || b < 0) return;
-      var del = a < b ? l.via.slice(a, b + 1) : l.via.slice(b, a + 1).reverse();
-      if (!bast || del.length > bast.length) bast = del;   // fler mellanstationer = närmare spåret
-    });
-    return bast ? bast.map(function (n) { return ST[n]; }) : null;
+  window.mptLaddaRals = laddaRals;
+  /** Rälsens verkliga dragning genom stationerna [[lat, lon], …]. Kör efter mptLaddaRals. */
+  window.mptLangsRalsen = function (punkter) {
+    return langsRalsen(punkter).reduce(function (ut, b) { return ut.concat(b.p); }, []);
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
