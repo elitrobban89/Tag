@@ -26,7 +26,7 @@
     var chip = document.createElement('div');
     chip.id = 'tc-search-chip';
     chip.className = 'tc-search-chip';
-    chip.innerHTML = '<span class="tc-search-chip-icon">🚂</span><span>' + tcEsc(data.fromName) + ' → ' + tcEsc(data.toName) + '<br><span class="tc-search-chip-sub">' + data.departures.length + ' avgångar — fråga AI</span></span>';
+    chip.innerHTML = '<span class="tc-search-chip-icon">🚄</span><span>' + tcEsc(data.fromName) + ' → ' + tcEsc(data.toName) + '<br><span class="tc-search-chip-sub">' + data.departures.length + ' avgångar — fråga AI</span></span>';
     chip.addEventListener('click', function() { chip.remove(); if (!tcIsOpen()) tcSetOpen(true); });
     setTimeout(function() { if (chip.parentNode) chip.remove(); }, 8000);
     document.body.appendChild(chip);
@@ -484,11 +484,6 @@
       .tc-routemap-karta{height:210px;background:#0b1526;}
       .tc-routemap-cap{padding:6px 10px;font-size:11px;font-weight:700;color:#dbeafe;
         border-top:1px solid rgba(147,197,253,0.18);}
-      /* Stoppen längs vägen, under kartan: en rad per station med tid, rullbar när de är många */
-      .tc-routemap-stopp{padding:4px 10px 8px;font-size:11px;line-height:1.5;color:rgba(219,234,254,.82);max-height:120px;overflow-y:auto;}
-      .tc-routemap-stopp summary{cursor:pointer;font-weight:700;color:#bfdbfe;padding:2px 0;}
-      .tc-routemap-stopp ol{margin:4px 0 0;padding-left:18px;}
-      .tc-routemap-stopp li b{font-variant-numeric:tabular-nums;color:#fff;font-weight:600;margin-right:6px;}
       .tc-followup-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
       .tc-followup-chip{background:linear-gradient(145deg,rgba(96,165,250,.16),rgba(96,165,250,.06));border:1px solid rgba(147,197,253,.32);color:#dbeafe;font-size:11px;font-weight:600;padding:4px 11px;border-radius:20px;cursor:pointer;transition:all .15s;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);}
       .tc-followup-chip:hover{background:linear-gradient(145deg,rgba(96,165,250,.32),rgba(96,165,250,.14));border-color:rgba(147,197,253,.6);color:#fff;transform:translateY(-1px);}
@@ -522,7 +517,7 @@
           border-radius:15px 15px 15px 4px;transform:translateY(10px) scale(.92);transform-origin:100% 0;}
         .tc-wave{border-radius:15px;}
         .tc-fab{width:48px;height:48px;border-radius:15px;}
-        .tc-fab svg{width:42px;height:29px;}
+        .tc-fab svg{width:46px;height:32px;}
         .tc-fab-label{font-size:10px;padding:2px 8px;}
         .tc-spark{font-size:11px;}
         .tc-spark:nth-child(2){top:14px;left:-14px;}
@@ -544,7 +539,7 @@
         .tc-quick{display:none;}
         .tc-fab-label{display:none;}
         .tc-fab{width:44px;height:44px;}
-        .tc-fab svg{width:38px;height:27px;}
+        .tc-fab svg{width:41px;height:29px;}
       }
       /* Expanderat lage. Klassen sitter pa body sa att aven .tc-fab-wrap gar att na,
          och sa att specificiteten (0,2,1) slar bade bas- och mediaregler ovan. */
@@ -567,13 +562,6 @@
          Hjulen snurrar kring sin egen mittpunkt (transform-box: fill-box), strömavtagaren
          slår gnistor mot ledningen i ojämn takt, och hela loket vrider sig lite i perspektiv
          så att lådformen läser som 3D. Bara transform och opacity animeras. */
-      .tc-hjul{transform-box:fill-box;transform-origin:center;animation:tc-hjul-rull .9s linear infinite;}
-      @keyframes tc-hjul-rull{to{transform:rotate(360deg);}}
-      .tc-gnista{transform-box:fill-box;transform-origin:center;opacity:0;animation:tc-gnista-slag 1.7s steps(1,end) infinite;}
-      .tc-gnista.g2{animation-duration:2.3s;animation-delay:.5s;}
-      .tc-gnista.g3{animation:tc-gnista-glod 1.7s ease-out infinite;}
-      @keyframes tc-gnista-slag{0%{opacity:0;}8%{opacity:1;transform:scale(1.2);}14%{opacity:0;}38%{opacity:1;transform:scale(.9);}44%{opacity:0;}100%{opacity:0;}}
-      @keyframes tc-gnista-glod{0%,100%{opacity:.15;transform:scale(.6);}8%{opacity:.95;transform:scale(1.4);}20%{opacity:.2;transform:scale(.8);}38%{opacity:.8;transform:scale(1.2);}}
       .tc-fab{perspective:160px;}
       .tc-fab svg{transform-origin:50% 70%;
         filter:drop-shadow(0 2px 1.5px rgba(8,20,60,.5)) drop-shadow(0 0 5px rgba(125,211,252,.35));
@@ -612,98 +600,63 @@
         .tc-fab-wrap{top:17px;right:max(22px, calc(50vw - 450px + 12px));}
         .tc-fab-label{display:none;}
         .tc-fab{width:48px;height:48px;border-radius:15px;}
-        .tc-fab svg{width:42px;height:29px;}
+        .tc-fab svg{width:46px;height:32px;}
         .tc-chat-hej{top:0;right:60px;}                /* över sidhuvudet, aldrig över sökfälten */
         .tc-panel{top:80px;max-height:min(540px, calc(100dvh - 96px - var(--luft,0px)));}
-        .tc-search-chip{top:80px;}
+        body:has(#results-section:not(:empty)) .tc-chat-hej{display:none;}   /* hälsningen hör till startsidan, i listan täckte den priset */
+        .tc-search-chip{display:none!important;}         /* knappen sitter redan i hörnet, och notisen täckte datumet */
       }
       @media(max-width:540px){
         #app-header,.res-header{padding-right:62px !important;}
         .tc-fab-wrap{top:12px;right:20px;}
         .tc-fab{width:42px;height:42px;border-radius:13px;}
-        .tc-fab svg{width:38px;height:27px;}
+        .tc-fab svg{width:41px;height:29px;}
         .tc-spark{font-size:10px;}
         .tc-chat-hej{top:-4px;right:52px;max-width:min(270px,calc(100vw - 92px));}
         .tc-panel{top:70px;max-height:min(440px, calc(100dvh - 84px - var(--luft,0px)));}
-        .tc-search-chip{top:70px;}
       }
       @media(min-width:1340px){ .tc-chat-hej{top:96px;right:-6px;max-width:196px;border-radius:15px 4px 15px 15px;} }   /* under knappen, bredvid appen */
-      @media (prefers-reduced-motion:reduce){ .tc-hjul,.tc-fab svg,.tc-fab-ring{animation:none;} .tc-gnista{animation:none;opacity:.8;} }
+      @media (prefers-reduced-motion:reduce){ .tc-fab svg,.tc-fab-ring{animation:none;} }
     `;
     document.head.appendChild(style);
 
     var root = document.createElement("div");
     root.innerHTML = `
       <div class="tc-fab-wrap">
-        <span class="tc-fab-label">🚂 Fråga AI</span>
+        <span class="tc-fab-label">🚄 Fråga AI</span>
         <div class="tc-fab-ring">
           <span class="tc-spark">⚡</span>
           <span class="tc-spark">⚡</span>
           <span class="tc-spark">⚡</span>
           <button class="tc-fab" id="tc-fab" title="Fråga tågassistenten">
-            <!-- RC-LOKET (2026-09-29): Tågabs Rm 1261 i silver och rött, Bo'Bo', hytt i båda
-                 ändar och strömavtagare på taket. 3D-illusionen är ett lådperspektiv: taket och
-                 gaveln är egna ytor snett bakåt, glans uppe och skugga nere. Hjulen snurrar och
-                 strömavtagaren slår gnistor mot kontaktledningen - ett ellok, alltså ingen ånga. -->
-            <svg viewBox="0 0 66 46" width="50" height="35" xmlns="http://www.w3.org/2000/svg">
+            <!-- Snabbtåg snett framifrån, i stil med X2000: sluttande nos, mörk vindruta och tre vagnar som
+                 krymper bort längs spåret. Ett lok från sidan lästes som en spårvagn i den här storleken. -->
+            <svg viewBox="0 0 66 46" width="56" height="39" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <defs>
-                <linearGradient id="rcSilver" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#dfe6ee"/><stop offset="100%" stop-color="#9aa8b8"/></linearGradient>
-                <linearGradient id="rcRod" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f87171"/><stop offset="55%" stop-color="#dc2626"/><stop offset="100%" stop-color="#991b1b"/></linearGradient>
-                <linearGradient id="rcTak" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>
-                <linearGradient id="rcGavel" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#b91c1c"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient>
-                <linearGradient id="rcGlas" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bfdbfe"/><stop offset="55%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#0b1a44"/></linearGradient>
-                <radialGradient id="rcGolv" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#000" stop-opacity=".5"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>
+                <linearGradient id="xSida" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f7fc"/><stop offset="1" stop-color="#aab9cc"/></linearGradient>
+                <linearGradient id="xNos" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#dbe4ef"/><stop offset="1" stop-color="#8fa2ba"/></linearGradient>
+                <linearGradient id="xRuta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b83c4"/><stop offset=".35" stop-color="#14264d"/><stop offset="1" stop-color="#060d20"/></linearGradient>
               </defs>
-              <!-- kontaktledning -->
-              <line x1="2" y1="2.2" x2="64" y2="2.2" stroke="rgba(203,213,225,.75)" stroke-width=".8"/>
-              <!-- skugga och räls -->
-              <ellipse cx="33" cy="42.6" rx="27" ry="2.2" fill="url(#rcGolv)"/>
-              <line x1="1" y1="41.3" x2="65" y2="41.3" stroke="rgba(147,197,253,.75)" stroke-width="1.4" stroke-linecap="round"/>
-              <!-- strömavtagaren: sax från taket upp till ledningen -->
-              <g stroke="#475569" stroke-width="1" stroke-linecap="round" fill="none">
-                <path d="M26 11.4 L32 6 L27 2.8"/><path d="M38 11.4 L32 6 L37 2.8"/>
-              </g>
-              <line x1="25.5" y1="2.8" x2="38.5" y2="2.8" stroke="#334155" stroke-width="1.3" stroke-linecap="round"/>
-              <!-- gnistorna där bygeln möter ledningen -->
-              <g class="tc-gnistor">
-                <path class="tc-gnista" d="M29.4 0.2 L28 2.6 L29.4 2.4 L28.4 4.6 L30.8 1.8 L29.5 2 Z" fill="#e0f2fe"/>
-                <path class="tc-gnista g2" d="M35.2 0 L34 2.2 L35.3 2 L34.6 4 L36.8 1.4 L35.4 1.6 Z" fill="#fef9c3"/>
-                <circle class="tc-gnista g3" cx="32" cy="2.4" r="1.6" fill="#7dd3fc"/>
-              </g>
-              <!-- taket (övre ytan snett bakåt = djupet) -->
-              <path d="M6 12 L9.5 9.2 L60.5 9.2 L57 12 Z" fill="url(#rcTak)" stroke="#64748b" stroke-width=".5"/>
-              <!-- gaveln (högra änden, i skugga) -->
-              <path d="M57 12 L60.5 9.2 L60.5 29.4 L57 32.4 Z" fill="url(#rcGavel)"/>
-              <!-- lådan: silver överdel, röd underdel -->
-              <rect x="6" y="12" width="51" height="13" fill="url(#rcSilver)"/>
-              <rect x="6" y="25" width="51" height="7.4" fill="url(#rcRod)"/>
-              <rect x="6" y="12" width="51" height="20.4" fill="none" stroke="#475569" stroke-width=".6"/>
-              <!-- glansstrimma längs taket -->
-              <rect x="8" y="12.8" width="47" height="1.1" rx=".5" fill="#fff" opacity=".9"/>
-              <!-- förarhytternas fönster i båda ändar -->
-              <rect x="7.6" y="14.4" width="6.8" height="6.4" rx="1" fill="url(#rcGlas)"/>
-              <rect x="48.6" y="14.4" width="6.8" height="6.4" rx="1" fill="url(#rcGlas)"/>
-              <!-- galler på sidan -->
-              <g stroke="#94a3b8" stroke-width=".7">
-                <line x1="19" y1="15" x2="19" y2="22"/><line x1="21.4" y1="15" x2="21.4" y2="22"/><line x1="23.8" y1="15" x2="23.8" y2="22"/>
-                <line x1="39.2" y1="15" x2="39.2" y2="22"/><line x1="41.6" y1="15" x2="41.6" y2="22"/><line x1="44" y1="15" x2="44" y2="22"/>
-              </g>
-              <!-- dörrar -->
-              <rect x="15.4" y="14.4" width="2.4" height="10" rx=".4" fill="none" stroke="#94a3b8" stroke-width=".6"/>
-              <rect x="45.4" y="14.4" width="2.4" height="10" rx=".4" fill="none" stroke="#94a3b8" stroke-width=".6"/>
-              <!-- nummer, som på loket -->
-              <text x="31.5" y="30.4" font-size="4.2" font-weight="700" fill="#fee2e2" text-anchor="middle" font-family="Arial,sans-serif">Rm 1261</text>
-              <!-- strålkastare -->
-              <circle class="tc-lampa" cx="58.8" cy="28.6" r="1.3" fill="#fef08a"/>
-              <circle cx="58.8" cy="23" r=".9" fill="#fef9c3"/>
-              <!-- boggierna -->
-              <rect x="9" y="32.4" width="17" height="3.4" rx="1.2" fill="#1f2937"/>
-              <rect x="37" y="32.4" width="17" height="3.4" rx="1.2" fill="#1f2937"/>
-              <!-- hjulen, Bo'Bo': fyra axlar som snurrar -->
-              <g class="tc-hjul"><circle cx="13" cy="37.6" r="3.3" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/><path d="M13 34.6 V40.6 M10 37.6 H16" stroke="#cbd5e1" stroke-width=".8"/></g>
-              <g class="tc-hjul"><circle cx="22" cy="37.6" r="3.3" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/><path d="M22 34.6 V40.6 M19 37.6 H25" stroke="#cbd5e1" stroke-width=".8"/></g>
-              <g class="tc-hjul"><circle cx="41" cy="37.6" r="3.3" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/><path d="M41 34.6 V40.6 M38 37.6 H44" stroke="#cbd5e1" stroke-width=".8"/></g>
-              <g class="tc-hjul"><circle cx="50" cy="37.6" r="3.3" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/><path d="M50 34.6 V40.6 M47 37.6 H53" stroke="#cbd5e1" stroke-width=".8"/></g>
+              <!-- spåret -->
+              <path d="M1 27.500L46 44M14 25.500L65 41" stroke="#93c5fd" stroke-width="1.300" stroke-linecap="round" opacity=".8"/>
+              <path d="M10 29l7-1.600M20 33l10-2.600M33 38.500l14-3.600" stroke="#93c5fd" stroke-width="1" opacity=".5"/>
+              <!-- vagnarna: sidan, fönsterbandet och den röda randen -->
+              <path d="M1 16.500L38 6v32L1 26z" fill="url(#xSida)"/>
+              <path d="M1 18.300L38 10.800v9.700L1 21.700z" fill="#12244a"/>
+              <path d="M1 23.200L38 27.200v4L1 24.600z" fill="#dc2626"/>
+              <path d="M5.500 17.500v3.900M17 15.200v6M21 14.400v6.600M30 12.600v8" stroke="#dbe7f7" stroke-width=".9"/>
+              <path d="M11 13.700v15.100M24.500 9.900v23.600" stroke="#0b1830" stroke-width="1.500"/>
+              <!-- taket -->
+              <path d="M1 16.500L38 6c5-1.200 9-.3 12 2l-7 1.300L2 17.600z" fill="#ffffff"/>
+              <!-- nosen -->
+              <path d="M38 6c11-2 18 5.500 22.500 15.500C64 29.500 64 36 60 38.500c-5 2.600-15 2.400-22-.5z" fill="url(#xNos)"/>
+              <path d="M40.500 9.500C49 8 54.500 13 58.300 21.300 52 23.200 46 23.400 40.500 22.500z" fill="url(#xRuta)"/>
+              <path d="M42.300 11.200c3.500-.4 6 .5 8.200 2.500L43 20z" fill="#fff" opacity=".28"/>
+              <path d="M38 27.200c9 2.200 17 2 24.400-.7.500 1.400.8 2.700.8 4-8 2.800-17 2.900-25.200.7z" fill="#dc2626"/>
+              <path d="M39 35c8 2.400 16 2.400 23.200.2-.5 1.500-1.200 2.600-2.200 3.300-5 2.600-15 2.400-21-.5z" fill="#1b2c4d"/>
+              <!-- strålkastarna -->
+              <ellipse class="tc-lampa" cx="44.500" cy="33.300" rx="2.700" ry="1.500" fill="#fef08a"/>
+              <ellipse class="tc-lampa" cx="58.800" cy="32.600" rx="2.100" ry="1.400" fill="#fef08a"/>
             </svg>
           </button>
           <span class="tc-halo"></span>
@@ -715,7 +668,7 @@
       </div>
       <div class="tc-panel" id="tc-panel">
         <div class="tc-header">
-          <span><span class="tc-head-ik">🚂</span> Tågassistenten</span>
+          <span><span class="tc-head-ik">🚄</span> Tågassistenten</span>
           <div class="tc-header-actions">
             <button class="tc-header-clear" id="tc-clear">Rensa</button>
             <button class="tc-header-expand" id="tc-expand" title="Expandera chatten" aria-label="Expandera chatten" aria-expanded="false">
@@ -735,7 +688,7 @@
     `;
     document.body.appendChild(root);
 
-    tcAppendBot("Hej! Jag hjälper dig hitta rätt tåg 🚂 Gör en sökning så kan jag svara på frågor om priser, platser och restider!", false);
+    tcAppendBot("Hej! Jag hjälper dig hitta rätt tåg 🚄 Gör en sökning så kan jag svara på frågor om priser, platser och restider!", false);
 
     if (trainChatHistory.length > 0) {
       document.getElementById("tc-quick").classList.add("tc-quick-off");
@@ -851,13 +804,13 @@
     if (!bar) return;
     if (_focusedDep) {
       var tr = _focusedDep.depTime + (_focusedDep.arrTime ? ' – ' + _focusedDep.arrTime : '');
-      bar.textContent = "🚂 " + tr + " · " + _focusedDep.fromName + " → " + _focusedDep.toName;
+      bar.textContent = "🚄 " + tr + " · " + _focusedDep.fromName + " → " + _focusedDep.toName;
       bar.style.display = "block";
       return;
     }
     var data = window._trainSearchData;
     if (data && data.fromName) {
-      bar.textContent = "🔍 " + data.fromName + " → " + data.toName + "  |  📅 " + data.date + "  |  🚂 " + (data.departures ? data.departures.length : 0) + " avgångar";
+      bar.textContent = "🔍 " + data.fromName + " → " + data.toName + "  |  📅 " + data.date + "  |  🚄 " + (data.departures ? data.departures.length : 0) + " avgångar";
       bar.style.display = "block";
     } else {
       bar.style.display = "none";
@@ -1016,65 +969,56 @@
   // dragning (rals.json, se linjekarta.js). Koordinaterna hämtas från servern
   // (/api/station-coords), så kartan fungerar för alla stationer, inte bara linjekartans.
 
-  // tag = { train, date, onStopp } för ett direkttåg: då hämtas tågets VERKLIGA stopp
-  // (/api/train-stops) och ritas ut längs vägen. Saknas det, eller svarar inte källan, ritas
-  // som förut bara start, byten och mål.
-  function tcAppendRouteMap(outer, stopp, tag) {
+  // ben = tågen i resan (forlopp.js): då visas varje station med tid, bytestiden, och stoppen på kartan.
+  // Saknas de, eller svarar inte källan, ritas bara start, byten och mål.
+  function tcAppendRouteMap(outer, stopp, ben, onStopp) {
     stopp = stopp.filter(Boolean);
     if (!outer || stopp.length < 2 || !window.mptRuttkarta) return;
-    var box = document.createElement("div");
+    var box = document.createElement("div"), tider = document.createElement("div");
     box.className = "tc-routemap";
     box.innerHTML = '<div class="tc-routemap-karta"></div>' +
       '<div class="tc-routemap-cap">🗺 ' + stopp.map(tcEsc).join(' → ') + '</div>';
+    if (ben) {                                                       // tiderna direkt under texten, före bild och karta
+      tider.className = "tc-forlopp";
+      tider.innerHTML = '<div class="fl-vantar">Hämtar stationer och tider …</div>';
+      outer.insertBefore(tider, outer.children[1] || null);
+    }
     outer.appendChild(box);
     var el = box.querySelector(".tc-routemap-karta");
-    var cap = box.querySelector(".tc-routemap-cap");
 
     // Utan 3D-stöd i webbläsaren står resan och stoppen kvar som text
     function rita(pts, verkligaStopp) { window.mptRuttkarta(el, pts, verkligaStopp, function () { el.remove(); }); }
     function reserv() {
       fetch('/api/station-coords?names=' + encodeURIComponent(stopp.join('|')))
         .then(function (r) { return r.json(); })
-        .then(function (pts) {
-          if (!pts || pts.length < 2) { box.remove(); return; }
-          rita(pts, false);
-        })
+        .then(function (pts) { if (pts && pts.length > 1) rita(pts, false); else box.remove(); })
         .catch(function () { box.remove(); });
     }
-    if (!tag || !tag.train) return reserv();
+    if (!ben) return reserv();
 
-    var enc = encodeURIComponent;
-    fetch('/api/train-stops?train=' + enc(tag.train) + '&date=' + enc(tag.date || '') +
-          '&from=' + enc(stopp[0]) + '&to=' + enc(stopp[stopp.length - 1]))
-      .then(function (r) { return r.json(); })
-      .then(function (st) {
-        if (!st || st.length < 2) return reserv();
-        var pts = st.map(function (x) {
-          return { name: x.namn, lat: x.lat, lon: x.lon, ank: x.ankomst || '', avg: x.avgang || '' };
+    window.mptForlopp.hamta(ben).then(function (b) {
+      tider.innerHTML = window.mptForlopp.html(b, true);
+      if (onStopp) onStopp(window.mptForlopp.text(b));
+      var pts = [];
+      b.forEach(function (x, i) {
+        x.stopp.slice(i ? 1 : 0).forEach(function (s, k, alla) {
+          var byte = k === alla.length - 1 && i < b.length - 1;
+          pts.push({ name: s.namn, lat: s.lat, lon: s.lon, ank: s.ankomst, avg: byte ? b[i + 1].avg : s.avgang, byte: byte });
         });
-        var mellan = pts.slice(1, -1);
-        cap.innerHTML = '🗺 ' + tcEsc(pts[0].name) + ' → ' + tcEsc(pts[pts.length - 1].name) +
-          (mellan.length ? ' · stannar på ' + mellan.length + (mellan.length === 1 ? ' station' : ' stationer') + ' på vägen'
-                         : ' · inga stopp på vägen');
-        var lista = document.createElement('details');
-        lista.className = 'tc-routemap-stopp';
-        lista.innerHTML = '<summary>Visa alla stopp</summary><ol>' + pts.map(function (p) {
-          return '<li><b>' + tcEsc(p.avg || p.ank || '–') + '</b>' + tcEsc(p.name) + '</li>';
-        }).join('') + '</ol>';
-        box.appendChild(lista);
-        if (tag.onStopp) tag.onStopp(pts);
-        rita(pts, true);
-      })
-      .catch(reserv);
+      });
+      if (pts.every(function (p) { return p.lat; })) rita(pts, true); else reserv();
+    });
   }
 
   // Någon ber om en karta: den valda resan, annars den sökta, och alltid knappen till hela linjekartan.
   function tcMaybeAppendMap(message, outer) {
     if (!/kart(a|an|or|bild)\b|\b3d\b|linjenät/i.test(message) || !outer || !window.mptLinjeknapp) return;
-    var sokt = window._trainSearchData, forsta = sokt && (sokt.departures || []).filter(function (d) { return !d.transfers; })[0];
-    if (_focusedDep) tcAppendRouteMap(outer, [_focusedDep.fromName, _focusedDep.toName], _focusedTag);
-    else if (sokt && sokt.fromName && sokt.toName)
-      tcAppendRouteMap(outer, [sokt.fromName, sokt.toName], forsta && { train: forsta.trainId, date: sokt.date });
+    var sokt = window._trainSearchData, forsta = sokt && (sokt.departures || [])[0];
+    if (_focusedDep) tcAppendRouteMap(outer, [_focusedDep.fromName, _focusedDep.toName], _focusedBen);
+    else if (forsta && sokt.fromName && sokt.toName) {
+      var kort = document.querySelector('.dep-card[data-ben]');
+      tcAppendRouteMap(outer, [sokt.fromName, sokt.toName], kort && JSON.parse(kort.dataset.ben));
+    }
     outer.appendChild(window.mptLinjeknapp());
   }
 
@@ -1113,7 +1057,7 @@
     quick.innerHTML = tcStartChips();
     quick.classList.remove("tc-quick-off");
     updateContextBar();
-    tcAppendBot("Hej! Jag hjälper dig hitta rätt tåg 🚂 Gör en sökning så kan jag svara på frågor om priser, platser och restider!", false);
+    tcAppendBot("Hej! Jag hjälper dig hitta rätt tåg 🚄 Gör en sökning så kan jag svara på frågor om priser, platser och restider!", false);
   }
 
   function tcSend() {
@@ -1276,7 +1220,7 @@
      Layout-id kommer från den avgång användaren fokuserat, annars från platskartan
      om den är öppen. Skissen ritas ur serverns /api/train-layout — samma källa som
      platskartan och AI:ns prompt, så bild och svar kan inte säga olika saker. */
-  var _focusedLayout = '', _focusedTag = null;
+  var _focusedLayout = '', _focusedBen = null;
   var _tcLayoutCache = {};
 
   function tcLayoutId() {
@@ -1397,6 +1341,7 @@
     // Bytesstationerna, "|"-separerade (en eller två)
     var bytesstopp = (btn.getAttribute('data-byte') || '').split('|').filter(Boolean);
     var byte       = bytesstopp.join(' och ');
+    var ben        = JSON.parse(btn.getAttribute('data-ben') || 'null');
     var slutstation = btn.getAttribute('data-final') || '';
     // Antal stopp på vägen, ifyllt av fyllStoppAntal() i index.html när Trafikverket svarat
     var kortet = btn.closest && btn.closest('.dep-card');
@@ -1404,6 +1349,8 @@
     var fromName = (window._trainSearchData && window._trainSearchData.fromName) || '';
     var toName   = (window._trainSearchData && window._trainSearchData.toName)   || dest;
     var date     = (window._trainSearchData && window._trainSearchData.date)     || '';
+    if (ben) { fromName = ben[0].fran; toName = ben[ben.length - 1].till; date = ben[0].datum; }      // en återresa går åt andra hållet
+    var bytestider = ben ? ben.slice(0, -1).map(function (x, i) { return x.till + ' (' + window.mptForlopp.bytestid(ben, i) + ')'; }).join(' och ') : byte;
 
     var dur = '';
     if (travelMins > 0) {
@@ -1430,14 +1377,15 @@
 
     var bar = document.getElementById('tc-context-bar');
     if (bar) {
-      bar.textContent = '🚂 ' + timeRange + (dur ? ' · ' + dur : '') + ' · ' + fromName + ' → ' + toName;
+      bar.textContent = '🚄 ' + timeRange + (dur ? ' · ' + dur : '') + ' · ' + fromName + ' → ' + toName;
       bar.style.display = 'block';
     }
 
     var quick = document.getElementById('tc-quick');
     if (quick) {
       quick.innerHTML =
-        tcChip('167,139,250', '🪑', 'Vilken klass?', 'Vilken reseklass passar bäst för denna avgång?') +
+        (byte ? tcChip('251,191,36', '🔁', 'Bytet', 'Hur lång tid har jag på mig vid bytet, och räcker den?')
+              : tcChip('251,191,36', '🚉', 'Stoppen', 'Vilka stationer stannar tåget på, och vilka tider?')) +
         tcChip('56,189,248', '🛜', 'WiFi & 5G', 'Finns WiFi och 5G på ' + (model || 'detta tåg') + '?') +
         tcChip('251,146,60', '🧳', 'Bagage', 'Vad gäller för bagage på denna avgång?') +
         tcChip('52,211,153', '🗺', 'Till centrum', 'Hur lång tid tar det från ' + toName + ' centralstation till centrum?');
@@ -1455,14 +1403,9 @@
       ? ' Det finns **' + seatsLeft + ' MiniPris-platser kvar**.'
       : ' Inga MiniPris-platser kvar – men du kan ändå köpa ordinarie biljett.';
     var introText =
-      'Du tittar på tåget **' + timeRange + '**' +
-      (model ? ' (' + model + ')' : '') +
-      (dur ? ' — restid ' + dur : '') +
-      ', från **' + fromName + '** till **' + toName + '**' +
-      (byte ? ' med byte i **' + byte + '**' : '') + '.' +
-      (price ? ' Pris från **' + price.replace('från ', '') + '**.' : '') +
-      seatsMsg +
-      '\n\nVad vill du veta mer om denna resa?';
+      '**' + timeRange + '** ' + fromName + ' → ' + toName + '\n' +
+      (dur ? 'Restid ' + dur + ' · ' : '') + (byte ? 'byte i **' + bytestider + '**' : 'inget byte') + '\n' +
+      (price ? 'Pris från **' + price.replace('från ', '') + '**.' : '') + seatsMsg;
     var introBubbla = tcAppendBot(introText, false);
     // Samma bild som avgångskortet visar. Känner tcInjectTrainImages redan igen modellen
     // ligger bilden där; annars (Mälartåg, Krösatåg …) tas kortets egen bild.
@@ -1474,16 +1417,11 @@
       introBubbla.appendChild(bw);
     }
     var fokus = _focusedDep;
-    _focusedTag = bytesstopp.length ? null : { train: trainId, date: date };
-    tcAppendRouteMap(introBubbla, [fromName].concat(bytesstopp, [toName]), bytesstopp.length ? null : {
-      train: trainId, date: date,
-      // Stoppen till AI:n, så att den kan svara på 'stannar tåget i Skövde?'. Vakten: har
-      // användaren hunnit välja en annan avgång ska det gamla tågets stopp inte hamna där.
-      onStopp: function (pts) {
-        if (_focusedDep !== fokus) return;
-        _focusedDepContext += '\nTåget stannar på (i ordning, med tid): ' +
-          pts.map(function (p) { return p.name + ' ' + (p.avg || p.ank || '(tid saknas hos Trafikverket)'); }).join(', ') + '\n';
-      }
+    _focusedBen = ben;
+    // Hela förloppet till AI:n, så att den kan svara på 'stannar tåget i Skövde?' och 'hinner jag byta?'.
+    // Vakten: har användaren hunnit välja en annan avgång ska det gamla tågets stopp inte hamna där.
+    tcAppendRouteMap(introBubbla, [fromName].concat(bytesstopp, [toName]), ben, function (forlopp) {
+      if (_focusedDep === fokus) _focusedDepContext += '\nHela resan med tider:\n' + forlopp + '\n';
     });
 
     var inp = document.getElementById('tc-input');

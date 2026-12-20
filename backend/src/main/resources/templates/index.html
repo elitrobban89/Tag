@@ -94,7 +94,9 @@
 
     /* --luft: avståndet mellan skärmens överkant och appen. Chattknappen räknar med samma mått. */
     :root { --luft: 26px; }
-    .wrap { max-width: 900px; margin: 0 auto; padding: var(--luft) 0 26px; position: relative; z-index: 1; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: var(--luft) 0 26px; position: relative; z-index: 1; left:0; transition:left .3s ease; }
+    /* Öppen chatt: sidan flyttar sig så långt det går åt vänster, så att priserna inte hamnar bakom rutan */
+    @media (min-width:1000px) { body.tc-chat-open .wrap { left:calc(-1 * min(50vw - 466px, 160px)); } }
     @media (max-width:920px) { .wrap { padding-left: 10px; padding-right: 10px; } }
     @media (max-width:540px) { :root { --luft: 14px; } }
 
@@ -398,6 +400,12 @@
     .res-arrow   { color:rgba(255,255,255,.4); }
     .res-meta    { font-size:.82rem; color:rgba(226,238,255,.82);
                    display:flex; align-items:center; gap:12px; }
+    .res-count { white-space:nowrap; } @media (max-width:640px) { .res-slag { display:none; } }
+    .res-dag { flex:none; display:inline-flex; align-items:center; border-radius:11px; background:rgba(8,24,60,.34); border:1px solid rgba(191,219,254,.32); overflow:hidden; }
+    .res-dag > span { padding:0 4px; white-space:nowrap; font-size:.86rem; } .res-dag b { color:#fff; }
+    .res-dag button { width:40px; height:36px; padding:0 0 3px; border:0; background:none; color:#fff; font-size:1.35rem; line-height:1; cursor:pointer; }
+    .res-dag button:hover:not(:disabled) { background:rgba(96,165,250,.35); } .res-dag button:disabled { opacity:.3; cursor:default; }
+    .res-dag button:focus-visible { outline:2px solid #fde047; outline-offset:-3px; border-radius:10px; }
     .res-count   { background:rgba(255,255,255,.12); color:#fff;
                    font-size:.72rem; font-weight:700; padding:3px 10px; border-radius:16px; }
 
@@ -459,47 +467,21 @@
       color: rgba(191,219,254,.8); text-transform: uppercase;
       margin-bottom: 8px;
     }
-    .class-option {
-      display: flex; flex-direction: column; gap: 5px;
-      padding: 10px 12px; border-radius: 10px; margin-bottom: 6px;
-      border: 1px solid rgba(125,211,252,.1);
-      background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
-      backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
-      transition: background .15s, border-color .15s, box-shadow .15s;
-    }
-    .class-option:last-child { margin-bottom: 0; }
-    .class-option:hover { background: rgba(59,130,246,.12); border-color: rgba(125,211,252,.28);
-      box-shadow: 0 0 24px rgba(96,165,250,.22), inset 0 1px 0 rgba(255,255,255,.08); }
-    .class-option.selected { background: rgba(59,130,246,.18); border-color: rgba(125,211,252,.45);
-      box-shadow: 0 0 30px rgba(96,165,250,.3), inset 0 1px 0 rgba(255,255,255,.1); }
+    .card-forlopp { margin-bottom:14px; }
+    .class-rad { display:flex; gap:8px; }
+    .class-option { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:1px; padding:8px 6px; cursor:pointer;
+      border:1px solid rgba(147,197,253,.28); border-radius:11px; background:rgba(8,24,60,.3); color:#dbeafe; font-family:inherit; font-size:.82rem; transition:background .15s, border-color .15s; }
+    .class-option b { font-size:1rem; color:#fff; }
+    .class-option:hover { background:rgba(59,130,246,.25); }
+    .class-option:focus-visible { outline:2px solid #fde047; outline-offset:2px; }
+    .class-option.selected { background:rgba(59,130,246,.42); border-color:#93c5fd; box-shadow:inset 0 1px 0 rgba(255,255,255,.2); }
+    .class-info { margin:8px 0 2px; font-size:.8rem; color:rgba(219,234,254,.85); }
+    .class-info summary { cursor:pointer; } .class-info p { margin:4px 0 0; }
     /* Locked state after "Välj sittplats" clicked */
     .class-panel.locked { pointer-events:none; }
     .class-panel.locked .class-option:not(.selected) { display:none; }
     .class-panel.locked .class-option.selected { opacity:.75; cursor:default; }
     .class-panel.locked .class-panel-title::after { content:' (vald)'; }
-    .class-opt-top { display: flex; align-items: center; gap: 8px; }
-    .class-badge {
-      font-size: .64rem; font-weight: 800; letter-spacing: .03em;
-      padding: 2px 9px; border-radius: 20px; white-space: nowrap;
-    }
-    .cls-2    { background:rgba(100,116,139,.3); color:#cbd5e1; border:1px solid rgba(148,163,184,.25); }
-    /* Samma röda märke som på avgångskortet — priset man ser där ÄR 2 klass-priset */
-    .class-mp-badge {
-      font-size:.6rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase;
-      padding:2px 8px; border-radius:20px; white-space:nowrap; color:#fff;
-      background:linear-gradient(135deg,#dc2626,#b91c1c); box-shadow:0 2px 8px rgba(220,38,38,.35);
-    }
-    .cls-lugn { background:rgba(139,92,246,.2);  color:#c4b5fd; border:1px solid rgba(167,139,250,.3); }
-    .cls-1    { background:rgba(234,179,8,.17);  color:#fde68a; border:1px solid rgba(234,179,8,.3); }
-    .class-price-lbl {
-      margin-left: auto;
-      font-size: .86rem; font-weight: 800; color: #93c5fd;
-    }
-    .class-perks {
-      font-size: .76rem; color: rgba(226,238,255,.78); line-height: 1.55;
-      padding-left: 2px;
-    }
     .dep-share-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       margin-top: 8px;
@@ -566,8 +548,6 @@
       font-size:.62rem; font-weight:900; letter-spacing:.03em; color:#fff;
       background:var(--op,#64748b); box-shadow:0 1px 6px -2px var(--op,#64748b);
     }
-    .card-transfer { margin-top:3px; font-size:.72rem; color:#fde68a; }
-    .card-transfer strong { color:#fef3c7; }
     .card-mot, .sjc-mot { color:rgba(191,219,254,.6); font-style:italic; }
     .card-time-range .card-time-delayed { font-size:.7rem; }
 
@@ -1413,8 +1393,6 @@
       .card-expand-hint { font-size:.6rem; }
       /* Luft under sista kortet så chattknappen nere till höger inte ligger över priset */
       .wrap { padding-bottom:84px; }
-      .class-option { padding:8px 10px; }
-      .class-perks { font-size:.66rem; line-height:1.45; }
 
       /* Platskartan tar hela skärmen: EN scrollyta i stället för en ruta som rullar
          inuti en annan som också rullar */
@@ -3038,10 +3016,19 @@ function toggleClassPanel(cardEl) {
   var hint = cardEl.querySelector('.card-expand-hint');
   if (hint) hint.textContent = cardEl.classList.contains('expanded')
     ? 'Stäng ▴'
-    : 'Välj klass ▾';
+    : 'Visa resan ▾';
+  if (cardEl.classList.contains('expanded')) visaForlopp(cardEl);
   if (cardEl.classList.contains('expanded') && typeof tcFocusDeparture === 'function') {
     tcFocusDeparture(cardEl);
   }
+}
+
+/** Alla stationer och tider i det utfällda kortet. Hämtas första gången kortet öppnas. */
+function visaForlopp(kort) {
+  var ruta = kort.querySelector('.card-forlopp'), ben = JSON.parse(kort.dataset.ben || 'null');
+  if (!ruta || ruta.innerHTML || !ben) return;
+  ruta.innerHTML = '<div class="fl-vantar">Hämtar stationer och tider …</div>';
+  window.mptForlopp.hamta(ben).then(function (b) { ruta.innerHTML = window.mptForlopp.html(b, false); });
 }
 
 function selectClassOption(optEl) {
@@ -3223,7 +3210,11 @@ function buildDepList(deps, title, isReturn, rutt) {
         priceAmt = d.price.replace('från ', '').replace(' kr', ':-');
       }
 
+      // Tågen i resan, med byten: kortet och chatten ritar hela förloppet ur dem (forlopp.js)
+      var ben = rutt && window.mptForlopp ? window.mptForlopp.ben(d, rutt.from, rutt.to, rutt.date, arrTime) : null;
+
       html += '<div class="' + cardCls + '"' +
+        (ben ? ' data-ben="' + esc(JSON.stringify(ben)) + '"' : '') +
         ' data-train-id="'    + esc(d.trainId       || '') + '"' +
         ' data-dep-time="'    + esc(d.departureTime || '') + '"' +
         ' data-arr-time="'    + esc(arrTime         || '') + '"' +
@@ -3261,15 +3252,10 @@ function buildDepList(deps, title, isReturn, rutt) {
       html +=           ' · tåg ' + esc(d.trainId) + (d.secondTrainId ? '+' + esc(d.secondTrainId) : '') +
                         ' · ' + travelHtml +
                         (d.finalDestination ? ' · <span class="card-mot">tåget fortsätter mot ' + esc(d.finalDestination) + '</span>' : '');
-      if (d.transfers > 0 && d.transferDetails && d.transferDetails.length) {
-        // Ett eller två byten: "Stockholm C 08:20 → 08:40 · Sundsvall C 12:10 → 12:50"
-        html += '<div class="card-transfer">🔁 Byte i ' + d.transferDetails.map(function (t) {
-          var i = t.search(/ \d\d:\d\d/);
-          return '<strong>' + esc(t.slice(0, i)) + '</strong>' + esc(t.slice(i));
-        }).join(' · ') + '</div>';
+      if (ben && ben.length > 1) {
+        html += '<div class="card-transfer">' + window.mptForlopp.bytestext(ben).map(function (t) { return '<div>' + t + '</div>'; }).join('') + '</div>';
       } else if (d.transfers > 0 && d.transferStation) {
-        html += '<div class="card-transfer">🔁 Byte i <strong>' + esc(d.transferStation) + '</strong> ' +
-                esc(d.transferArrival || '') + ' → ' + esc(d.transferDeparture || '') + '</div>';
+        html += '<div class="card-transfer"><div>Byte i <strong>' + esc(d.transferStation) + '</strong></div></div>';
       }
       if (/buss/i.test(d.typeOfTraffic || '')) {
         html += '<div class="card-transfer">🚌 Ersättningsbuss – bussen går i stället för tåget</div>';
@@ -3306,7 +3292,7 @@ function buildDepList(deps, title, isReturn, rutt) {
           (d.priceOriginal > 0 ? '<span class="card-price-original">' + d.priceOriginal + ' kr</span>' : '') +
           '<span class="card-price-fr">fr.</span>' + esc(priceAmt) + '</div>';
       }
-      html += '<div class="card-expand-hint">Välj klass ▾</div>';
+      html += '<div class="card-expand-hint">Visa resan ▾</div>';
       html +=     '</div>';
 
       html +=   '</div>'; // card-main
@@ -3314,51 +3300,21 @@ function buildDepList(deps, title, isReturn, rutt) {
 
       // Class panel
       html += '<div class="class-panel" onclick="event.stopPropagation()">';
-      html +=   '<div class="class-panel-title">Välj reseklass</div>';
+      html +=   '<div class="card-forlopp"></div>';
 
-      // 2 klass
-      var p2 = d.price || '';
-      html +=   '<div class="class-option selected" data-price="' + esc(p2) + '" data-class-name="2 klass" onclick="selectClassOption(this)">';
-      html +=     '<div class="class-opt-top">';
-      html +=       '<span class="class-badge cls-2">2 klass</span><span class="class-mp-badge">🏷 Exklusivt MiniPris</span>';
-      html +=       '<span class="class-price-lbl">' + esc(p2) + '</span>';
-      html +=     '</div>';
-      html +=     '<div class="class-perks">Res bekvämt till ett bra pris &middot; Mat kan förbeställas och hämtas i bistron</div>';
-      html +=   '</div>';
-
-      // Förmånerna skiljer sig mellan bolagen — SJ:s lounge och frukost stod förut på alla tåg.
-      // Öresundstågets fakta: tyst avdelning i 2 klass, eluttag vid varje sätesgrupp.
-      var arSJ = op.namn === 'SJ';
-      var perksLugn = arSJ
-        ? '🔇 Tyst zon, mobiler på ljudlöst &middot; ☕ Kaffe &amp; te ingår &middot; 🥐 Frukost ingår på avgångar före 09:00'
-        : '🔇 Tyst avdelning – mobiler på ljudlöst, lågmälda samtal';
-      var perks1 = arSJ
-        ? '🪑 Breda säten med extra benutrymme &middot; ☕ Kaffe, te &amp; frukt i vagnen &middot; 🥐 Frukost serveras vid platsen (avgångar före 09:00) &middot; 🏛️ SJ Lounge i Stockholm, Göteborg &amp; Malmö'
-        : '🪑 Rymligare säten och lugnare vagnsdel &middot; 🔌 Eluttag vid platsen';
-
-      // 2 klass Lugn — finns inte på SL eller Arlanda Express (priset är då tomt)
-      var pLugn = d.priceLugn || '';
-      if (pLugn) {
-        html +=   '<div class="class-option" data-price="' + esc(pLugn) + '" data-class-name="2 klass Lugn" onclick="selectClassOption(this)">';
-        html +=     '<div class="class-opt-top">';
-        html +=       '<span class="class-badge cls-lugn">2 klass Lugn</span>';
-        html +=       '<span class="class-price-lbl">' + esc(pLugn) + '</span>';
-        html +=     '</div>';
-        html +=     '<div class="class-perks">' + perksLugn + '</div>';
-        html +=   '</div>';
-      }
-
-      // 1 klass
-      var p1 = d.price1klass || '';
-      if (p1) {
-        html +=   '<div class="class-option" data-price="' + esc(p1) + '" data-class-name="1 klass" onclick="selectClassOption(this)">';
-        html +=     '<div class="class-opt-top">';
-        html +=       '<span class="class-badge cls-1">1 klass</span>';
-        html +=       '<span class="class-price-lbl">' + esc(p1) + '</span>';
-        html +=     '</div>';
-        html +=     '<div class="class-perks">' + perks1 + '</div>';
-        html +=   '</div>';
-      }
+      // Klasserna är tre små knappar. Vad som ingår skiljer sig mellan bolagen och ligger bakom en rad.
+      var arSJ = op.namn === 'SJ', p2 = d.price || '';
+      var klasser = [
+        ['2 klass', p2, d.hasSeatMap ? 'Mat kan förbeställas och hämtas i bistron' : 'Valfri ledig plats'],
+        ['2 klass Lugn', d.priceLugn || '', arSJ ? 'Tyst zon, kaffe och te ingår' : 'Tyst avdelning'],            // finns inte på SL eller Arlanda Express
+        ['1 klass', d.price1klass || '', arSJ ? 'Bredare säten, kaffe, te och frukt, SJ Lounge' : 'Rymligare säten och eluttag']
+      ].filter(function (k) { return k[1] || k[0] === '2 klass'; });
+      html +=   '<div class="class-panel-title">Välj klass</div><div class="class-rad">';
+      klasser.forEach(function (k, i) {
+        html += '<button type="button" class="class-option' + (i ? '' : ' selected') + '" data-price="' + esc(k[1]) + '" data-class-name="' + k[0] + '" onclick="selectClassOption(this)">' +
+                '<span>' + k[0] + '</span><b>' + esc(k[1].replace('från ', '')) + '</b></button>';
+      });
+      html +=   '</div><details class="class-info"><summary>Vad ingår?</summary>' + klasser.map(function (k) { return '<p><b>' + k[0] + ':</b> ' + k[2] + '</p>'; }).join('') + '</details>';
 
       // Välj sittplats-knapp eller öppen-placering-notering
       if (d.hasSeatMap) {
@@ -3410,6 +3366,21 @@ function buildDepList(deps, title, isReturn, rutt) {
   return html;
 }
 
+// ── Byt dag direkt i resultatet, utan ny sökning ──────────────────
+function dagbyte(iso) {
+  if (!window.mptDatumText || !/^\d{4}-\d\d-\d\d$/.test(iso || '')) return '<span>📅 ' + esc(iso) + '</span>';
+  var forbi = iso <= window.mptDagPlus(new Date().toLocaleDateString('sv-SE'), 0);
+  return '<span class="res-dag"><button type="button" onclick="bytDag(\'' + iso + '\',-1)" aria-label="Dagen före"' + (forbi ? ' disabled' : '') + '>‹</button>' +
+    '<span>' + window.mptDatumText(iso) + '</span>' +
+    '<button type="button" onclick="bytDag(\'' + iso + '\',1)" aria-label="Dagen efter">›</button></span>';
+}
+function bytDag(iso, n) {
+  var falt = document.getElementById('dep-date');
+  falt.value = window.mptDagPlus(iso, n);
+  falt.dispatchEvent(new Event('change'));                 // returen följer med om den hamnar före
+  doSearch();
+}
+
 // ── Visa resultat ─────────────────────────────────────────────────
 function renderResults(data) {
   window._trainSearchData = data;
@@ -3435,8 +3406,8 @@ function renderResults(data) {
   html +=     '<span class="res-station">' + esc(data.toName) + '</span>';
   html +=   '</div>';
   html +=   '<div class="res-meta">';
-  html +=     '<span>📅 ' + esc(data.date) + '</span>';
-  html +=     '<span>🚂 Tåg</span>';
+  html +=     dagbyte(data.date);
+  html +=     '<span class="res-slag">🚄 Tåg</span>';
   if (n > 0) html += '<span class="res-count">' + n + ' avgångar</span>';
   html +=   '</div>';
   // Ärlig märkning: tiderna är riktiga, priserna och platserna räknas fram ur tågnumret
@@ -3599,6 +3570,8 @@ function swapFromTo() {
   toEl.value   = tmp;
 }
 </script>
+<script src="/datumval.js" defer></script>
+<script src="/forlopp.js" defer></script>
 <script src="/train-chat.js" defer></script>
 <script src="/linjekarta.js" defer></script>
 </body>

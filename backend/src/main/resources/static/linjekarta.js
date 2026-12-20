@@ -476,7 +476,7 @@
 
   // ── Chattens resekarta: en enda resa i samma 3D-stil ──
   var ruttkartor = [];
-  /** pts = [{ name, lat, lon, ank, avg }]. verkligaStopp: allt mellan första och sista är vanliga uppehåll, annars byten. */
+  /** pts = [{ name, lat, lon, ank, avg }]. verkligaStopp: allt mellan första och sista är vanliga uppehåll utom de med byte = true, annars byten. */
   function ruttkarta(el, pts, verkligaStopp, fel) {
     laddaKarta(function () { laddaRals(function () {
       var k;
@@ -485,7 +485,7 @@
           locale: { 'CooperativeGesturesHandler.WindowsHelpText': 'Håll ned Ctrl och rulla för att zooma', 'CooperativeGesturesHandler.MacHelpText': 'Håll ned ⌘ och rulla för att zooma',
             'CooperativeGesturesHandler.MobileHelpText': 'Använd två fingrar för att flytta kartan' } });
       } catch (e) { return fel(); }                                                 // ingen WebGL
-      var linje = [], roll = function (i) { return i === 0 ? '#34d399' : i === pts.length - 1 ? '#f87171' : verkligaStopp ? '#93c5fd' : '#fbbf24'; };
+      var linje = [], roll = function (i) { return i === 0 ? '#34d399' : i === pts.length - 1 ? '#f87171' : verkligaStopp && !pts[i].byte ? '#93c5fd' : '#fbbf24'; };
       langsRalsen(pts.map(function (p) { return [p.lat, p.lon]; })).forEach(function (b) { b.p.forEach(function (q) { linje.push([q[1], q[0]]); }); });
       var glest = linje.filter(function (p, i) { return i % Math.ceil(linje.length / 150) === 0; }).concat([linje[linje.length - 1]]);
       function passa() { visaAllt(k, glest, 130, 84); }
@@ -495,7 +495,7 @@
         laggLager(k, 'rutt');
         k.getSource('rutt').setData({ type: 'Feature', properties: { f: '#5cb8ff', m: '#1d4f8f', o: 0 }, geometry: { type: 'LineString', coordinates: linje } });
         k.addSource('stopp', { type: 'geojson', data: { type: 'FeatureCollection', features: pts.map(function (p, i) {
-          var stor = !verkligaStopp || i === 0 || i === pts.length - 1;
+          var stor = !verkligaStopp || p.byte || i === 0 || i === pts.length - 1;
           return { type: 'Feature', properties: { f: roll(i), r: stor ? 8 : 4, text: p.name + (p.avg || p.ank ? ' · ' + (p.avg || p.ank) : '') }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } };
         }) } });
         [[0, '#33456b'], [2, '#33456b'], [4, '#5f77a6'], [HOJD + 2, ['get', 'f']]].forEach(function (p, i) {
@@ -509,7 +509,7 @@
         if (!matchMedia('(prefers-reduced-motion:reduce)').matches) rulla(k, glest);
       });
       pts.forEach(function (p, i) {
-        if (verkligaStopp && i && i < pts.length - 1) return;                       // tjugo namn hade täckt hela kartan
+        if (verkligaStopp && !p.byte && i && i < pts.length - 1) return;                       // tjugo namn hade täckt hela kartan
         var n = document.createElement('span'); n.className = 'lk-namn lk-nav'; n.textContent = p.name.replace(/ C$/, '');
         new ml.Marker({ element: n, anchor: 'left', offset: [11, -HOJD] }).setLngLat([p.lon, p.lat]).addTo(k);
       });

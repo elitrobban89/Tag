@@ -56,6 +56,9 @@ public class TrainDeparture {
     private java.util.List<String> transferStops;
     /** "Linköping C 08:05 → 08:20" per byte, i ordning. */
     private java.util.List<String> transferDetails;
+    /** Tågtyp och bolag för varje tåg i en resa med byte, i ordning. */
+    private java.util.List<String> legModels;
+    private java.util.List<String> legOperators;
 
     public String getTypeOfTraffic()         { return typeOfTraffic; }
     public void   setTypeOfTraffic(String v) { this.typeOfTraffic = v; }
@@ -63,6 +66,10 @@ public class TrainDeparture {
     public void   setOperatorName(String v) { this.operatorName = v; }
     public java.util.List<String> getTransferStops()         { return transferStops; }
     public void   setTransferStops(java.util.List<String> v) { this.transferStops = v; }
+    public java.util.List<String> getLegModels()           { return legModels; }
+    public void   setLegModels(java.util.List<String> v)    { this.legModels = v; }
+    public java.util.List<String> getLegOperators()        { return legOperators; }
+    public void   setLegOperators(java.util.List<String> v) { this.legOperators = v; }
     public java.util.List<String> getTransferDetails()         { return transferDetails; }
     public void   setTransferDetails(java.util.List<String> v) { this.transferDetails = v; }
 

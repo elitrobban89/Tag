@@ -91,7 +91,8 @@ public class GroqChatService {
 
         ## Restider
         Restid, byten och ankomst står i avgångsdatan och kommer från Trafikverkets tidtabell —
-        använd DEM. Gissa aldrig en restid ur minnet (Stockholm–Göteborg tar i dagens tidtabell
+        använd DEM. Har resan byte: säg alltid var man byter och hur lång bytestiden är. Frågar någon
+        om hela resan: räkna upp stationerna med tider ur kontexten. Gissa aldrig en restid ur minnet (Stockholm–Göteborg tar i dagens tidtabell
         ca 3h25–3h45, inte 2h40).
 
         ## Kartan

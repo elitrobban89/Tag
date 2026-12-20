@@ -469,6 +469,8 @@ public class TrafikverketService {
         List<String> modeller = new ArrayList<>();
         List<String> bolag = new ArrayList<>();
         List<String> ids = new ArrayList<>();
+        List<String> benModeller = new ArrayList<>();
+        List<String> benBolag = new ArrayList<>();
         TrainModelService.TrainModelInfo forstaModell = null;
         // Priset: fjärrtågets prissättning om NÅGON delsträcka är SJ/VR/Vy/nattåg, annars regionalt
         TrainModelService.Priskategori pk = TrainModelService.Priskategori.REGIONAL;
@@ -483,6 +485,8 @@ public class TrafikverketService {
             if (k == TrainModelService.Priskategori.SNABB || k == TrainModelService.Priskategori.NATT) pk = TrainModelService.Priskategori.SNABB;
             String b = TrainModelService.operatorName(d.getOperator(), d.getProductInformation(), d.getTypeOfTraffic());
             if (!bolag.contains(b)) bolag.add(b);
+            benModeller.add(m.name());
+            benBolag.add(b);
             if (i > 0) ids.add(l.trainId());
         }
         List<String> stopp = new ArrayList<>();
@@ -500,6 +504,8 @@ public class TrafikverketService {
         dep.setTransferStation(String.join(" och ", stopp));
         dep.setTransferStops(stopp);
         dep.setTransferDetails(detaljer);
+        dep.setLegModels(benModeller);
+        dep.setLegOperators(benBolag);
         dep.setTransferArrival(formatTime(c.first().arrIso()));
         dep.setTransferDeparture(formatTime(c.second().depIso()));
         dep.setSecondTrainId(String.join("+", ids));
