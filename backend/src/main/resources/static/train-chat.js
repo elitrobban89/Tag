@@ -1254,7 +1254,7 @@
   /** Ritar tåget som en rad vagnar med toalett/bistro utmärkta. */
   function tcBuildSketch(ld, seatCode) {
     var seatWagon = 0, seatRow = 0;
-    var m = /^(\d+)-(\d+)([A-Za-z0-9]?)$/.exec(seatCode || '');
+    var m = /^(\d+)-(\d+)([A-Za-z0-9])$/.exec(seatCode || '');
     if (m) { seatWagon = parseInt(m[1], 10); seatRow = parseInt(m[2], 10); }
 
     var wrap = document.createElement('div');

@@ -177,15 +177,18 @@ public class TrainLayoutService {
 
     public List<String> allIds() { return List.copyOf(LAYOUTS.keySet()); }
 
-    /** Platskod från platskartan: "2-28C" = vagn 2, rad 28, plats C. Tom sträng om okänd. */
+    /**
+     * Platskod från platskartan: "2-28C" = vagn 2, rad 28, plats C. Sista tecknet är alltid
+     * platsen, även när den är en siffra: "1-71" på X74 = rad 7, plats 1. Tom sträng om okänd.
+     */
     public String seatFactsFromCode(String layoutId, String seatCode) {
         if (seatCode == null || seatCode.isBlank()) return "";
         java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("^\\s*(\\d+)\\s*-\\s*(\\d+)\\s*([A-Za-z0-9]?)\\s*$").matcher(seatCode);
+                .compile("^\\s*(\\d+)\\s*-\\s*(\\d+)\\s*([A-Za-z0-9])\\s*$").matcher(seatCode);
         if (!m.matches()) return "";
         try {
             return seatFacts(layoutId, Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)),
-                             m.group(3).isBlank() ? null : m.group(3).toUpperCase(Locale.ROOT));
+                             m.group(3).toUpperCase(Locale.ROOT));
         } catch (NumberFormatException e) {
             return "";
         }
@@ -226,7 +229,8 @@ public class TrainLayoutService {
         if (layout == null) return "";
         StringBuilder sb = new StringBuilder();
         sb.append("Vald plats: vagn ").append(wagon).append(", rad ").append(row)
-          .append(col == null ? "" : col).append(".\n");
+          // Siffra direkt efter raden vore tvetydigt: "rad 71" i stället för rad 7, plats 1
+          .append(col == null ? "" : Character.isDigit(col.charAt(0)) ? ", plats " + col : col).append(".\n");
 
         Wagon w = layout.wagons().stream().filter(x -> x.number() == wagon).findFirst().orElse(null);
         if (w != null && col != null) {

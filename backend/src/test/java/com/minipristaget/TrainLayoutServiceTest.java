@@ -82,6 +82,9 @@ class TrainLayoutServiceTest {
     @Test
     void seatFactsFromCodeTolkarPlatskod() {
         assertThat(service.seatFactsFromCode("x2000", "2-28C")).contains("rad 28C");
+        // X74 har siffror som platsnamn: sista siffran är platsen, inte en del av raden
+        assertThat(service.seatFactsFromCode("x74", "1-71"))
+                .contains("vagn 1, rad 7, plats 1", "fönsterplats", "ca 6 rader bort");
         assertThat(service.seatFactsFromCode("x2000", "skräp")).isEmpty();
         assertThat(service.seatFactsFromCode("x2000", null)).isEmpty();
         assertThat(service.seatFactsFromCode("finns-inte", "2-28C")).isEmpty();

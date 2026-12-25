@@ -2368,7 +2368,8 @@ function freeSeatsText(type, filter) {
 
 /** Öppnar platskartan på rätt vagn och väljer platsen — används av chattens förslagsknapp. */
 window.mptSelectSeat = function (seatId) {
-  var m = /^(\d+)-(\d+)([A-Za-z0-9]?)$/.exec(seatId || '');
+  // Sista tecknet är alltid platsen: "1-71" på X74 är rad 7, plats 1 (inte rad 71)
+  var m = /^(\d+)-(\d+)([A-Za-z0-9])$/.exec(seatId || '');
   if (!m) return;
   var wagon = parseInt(m[1], 10), row = m[2], col = m[3];
   var overlay = document.getElementById('seat-overlay');
@@ -2472,7 +2473,7 @@ function renderTrainStrip() {
   });
 
   // Vald plats
-  var m = /^(\d+)-(\d+)([A-Za-z0-9]?)$/.exec(_seatState.selected || '');
+  var m = /^(\d+)-(\d+)([A-Za-z0-9])$/.exec(_seatState.selected || '');
   if (m) {
     var sx = xFor(layoutPosition(parseInt(m[1], 10), parseInt(m[2], 10)));
     svg += '<circle cx="' + sx + '" cy="' + (by + bh / 2) + '" r="5.5" fill="#34d399" stroke="#065f46" stroke-width="1.2"/>' +
